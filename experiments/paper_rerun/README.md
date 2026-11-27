@@ -34,6 +34,7 @@ The original and twin genome ids, dataset and split of each label are in `clones
 | `explaining_time.csv` | explaining minutes from the database's timestamped writes | `experiments/10seed/explaining_time.py` (read only) |
 | `explanations_paper_rerun.csv` | the records in the columns of `explanations_v4.csv` | `experiments/10seed/build_explanations_csv.py` (the same builder; `--labels/--name/--times` added, defaults byte-identical) |
 | `compare.json` | both explanations of each network, their checks, part matching | `compare_extract.py` (read only on both databases) |
+| `country_excision.csv`, `country_edges.csv` | Adult: removing country in stages (pathway, direct edges, category units, all), train and test | `country_excision.py` (read only on `explaneat_dev`) |
 | `summary.csv`, `COMPARISON.md` | the run's summary and the comparison | `make_comparison.py` (files only; `notes.md` holds the reviewer's number-free flags) |
 
 ## Regenerate, in order
@@ -69,6 +70,9 @@ DATABASE_URL=postgresql://localhost/explaneat_v4 uv run python experiments/10see
   --name ../paper_rerun/explanations_paper_rerun.csv --times ../paper_rerun/explaining_time.csv
 uv run python experiments/paper_rerun/compare_extract.py
 uv run python experiments/paper_rerun/make_comparison.py
+
+# 5. Adult: what removing country of origin costs (original genome, explaneat_dev, read only)
+DATABASE_URL=postgresql://localhost/explaneat_dev uv run python experiments/paper_rerun/country_excision.py
 ```
 
 ## Notes
