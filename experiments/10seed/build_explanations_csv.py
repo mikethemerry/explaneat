@@ -4,6 +4,9 @@ explanations_heart100.csv (additional analysis) from explanations/*.json.
     uv run python experiments/10seed/build_explanations_csv.py [--dir explanations_v4 --suffix _v4]
 --dir reads the records from another folder; --suffix writes <name><suffix>.csv (defaults unchanged);
 --out-dir DIR writes every CSV into DIR instead (to rebuild and diff without touching the stored ones).
+--labels a,b,c --name NAME.csv writes those records only, in that order, into NAME.csv (relative to this folder, or
+absolute; e.g. the paper re-run, experiments/paper_rerun); --times FILE reads that explaining-time CSV instead of the
+one named after --dir. A label without a trailing -s<seed> gets dataset = its first part and an empty seed.
 
 When explaining_time<dir suffix>.csv exists (explaining_time.py, read-only DB; explaining_time_v4.csv for
 --dir explanations_v4), n_leaf / n_composition are read from it (the explanation's operations in the
@@ -20,6 +23,9 @@ _a = sys.argv[1:]
 REC_DIR = _a[_a.index('--dir') + 1] if '--dir' in _a else 'explanations'
 SUFFIX = _a[_a.index('--suffix') + 1] if '--suffix' in _a else ''
 OUT_DIR = _a[_a.index('--out-dir') + 1] if '--out-dir' in _a else None
+LABELS = _a[_a.index('--labels') + 1].split(',') if '--labels' in _a else None
+NAME = _a[_a.index('--name') + 1] if '--name' in _a else None
+assert (LABELS is None) == (NAME is None), '--labels and --name go together'
 PRE = ['adult-s0','heart-s5','monk2-s2','heart-s0','heart-s1','monk2-s3','monk2-s4','adult-s1','monk2-s5','adult-s2',
        'monk2-s9','heart-s6','adult-s7','monk2-s7','monk2-s8','monk2-s0','adult-s4','heart-s9','heart-s4','heart-s2',
        'adult-s3','adult-s9','adult-s5','heart-s8','heart-s7','monk2-s6','heart-s3','adult-s8','adult-s6','monk2-s1']
@@ -52,6 +58,8 @@ LEVELS_COLUMNS = ('faithful_max_err', 'n_leaves', 'granularity', 'understood_fra
                   'understood_fraction_verifier', 'understood_fraction_mike')
 REVIEW_DIR = os.environ.get('EXPLANEAT_REVIEW_DIR') or os.path.join(HERE, 'review')
 TIMES_CSV = os.path.join(HERE, 'explaining_time' + os.path.basename(REC_DIR.rstrip('/')).replace('explanations', '') + '.csv')
+if '--times' in _a:
+    TIMES_CSV = os.path.join(HERE, _a[_a.index('--times') + 1])
 TIMES = {}
 if os.path.exists(TIMES_CSV):
     with open(TIMES_CSV) as f:
@@ -132,7 +140,9 @@ def row(i, l):
     v = r['verified_by_orchestrator']; oc = v['op_counts']
     mins = (dt.datetime.fromisoformat(r['end']) - dt.datetime.fromisoformat(r['start'])).total_seconds() / 60
     n_leaf, n_comp, dbc = db_columns(r, l)
-    return dict(order=i + 1, label=l, dataset=l.rsplit('-', 1)[0], seed=int(l.rsplit('s', 1)[1]), genome_id=r['genome_id'],
+    seeded = l.rsplit('-', 1)[-1][:1] == 's' and l.rsplit('-', 1)[-1][1:].isdigit()
+    return dict(order=i + 1, label=l, dataset=l.rsplit('-', 1)[0] if seeded else l.split('-', 1)[0],
+                seed=int(l.rsplit('s', 1)[1]) if seeded else '', genome_id=r['genome_id'],
                 protocol=r.get('protocol_version', 'pilot' if r.get('pilot') else 'v2'),
                 structural_coverage=v['structural_coverage'], compositional_coverage_tool=v['compositional_coverage'],
                 hierarchy_complete=v['hierarchy']['complete'], full_coverage=v['full_coverage'], within_budget=r['within_budget'],
@@ -155,8 +165,10 @@ def row(i, l):
                 **levels_columns(r, l),
                 **dbc)
 
-for name, labels in (('explanations.csv', PRE), ('explanations_heart100.csv', H100),
-                     ('../churn/explanations_churn100.csv', C100), ('../churn/explanations_churn200.csv', C200)):
+SETS = (((NAME, LABELS),) if LABELS else
+        (('explanations.csv', PRE), ('explanations_heart100.csv', H100),
+         ('../churn/explanations_churn100.csv', C100), ('../churn/explanations_churn200.csv', C200)))
+for name, labels in SETS:
     rows = [row(i, l) for i, l in enumerate(labels) if os.path.exists(os.path.join(HERE, REC_DIR, f'{l}.json'))]
     if not rows:
         continue
