@@ -343,8 +343,9 @@ export async function listExperiments(
   limit = 50,
   offset = 0,
   q?: string,
+  ids?: string[],
 ): Promise<ExperimentListResponse> {
-  const query = q ? `&q=${encodeURIComponent(q)}` : "";
+  const query = (q ? `&q=${encodeURIComponent(q)}` : "") + (ids ? `&ids=${encodeURIComponent(ids.join(","))}` : "");
   const r = await fetchJson<ExperimentListResponse>(
     `${API_BASE}/experiments?limit=${limit}&offset=${offset}${query}`,
   );

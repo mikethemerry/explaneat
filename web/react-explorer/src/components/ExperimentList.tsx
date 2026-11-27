@@ -10,6 +10,8 @@ import { DatasetSetupModal } from "./DatasetSetupModal";
 import { ExportModal } from "./ExportPanel";
 import { ExperimentCreateModal } from "./ExperimentCreateModal";
 import { useReadOnly } from "../api/appConfig";
+import { STATIC_MODE } from "../api/staticData";
+import { listFavourites, setFavourite, removeFavourite, type Favourite } from "../api/favourites";
 
 type ExperimentListProps = {
   onSelectGenome: (genomeId: string, experimentId: string, experimentName: string) => void;
@@ -28,12 +30,50 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
   const readOnly = useReadOnly();
+  // Favourite experiments (a file on the server; not in the static appendix)
+  const [favourites, setFavourites] = useState<Record<string, Favourite>>({});
+  const [favouritesOnly, setFavouritesOnly] = useState<boolean>(() => {
+    try { return localStorage.getItem("explaneat.favouritesOnly") === "1"; } catch { return false; }
+  });
+  const favIds = Object.keys(favourites);
+
+  const loadFavourites = useCallback(async () => {
+    if (STATIC_MODE) return;
+    try {
+      const list = await listFavourites();
+      setFavourites(Object.fromEntries(list.map((f) => [f.experiment_id, f])));
+    } catch {
+      setFavourites({});
+    }
+  }, []);
+
+  useEffect(() => {
+    loadFavourites();
+  }, [loadFavourites]);
+
+  useEffect(() => {
+    try { localStorage.setItem("explaneat.favouritesOnly", favouritesOnly ? "1" : "0"); } catch { /* private mode */ }
+  }, [favouritesOnly]);
+
+  const toggleFavourite = async (experiment: ExperimentListItem) => {
+    try {
+      if (favourites[experiment.id]) {
+        await removeFavourite(experiment.id);
+      } else {
+        await setFavourite(experiment.id, { experiment_name: experiment.name });
+      }
+      await loadFavourites();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update favourites");
+    }
+  };
 
   const loadExperiments = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
-      const response = await listExperiments(200, 0, appliedQuery || undefined);
+      const response = await listExperiments(200, 0, appliedQuery || undefined,
+        favouritesOnly ? (favIds.length ? favIds : ["00000000-0000-0000-0000-000000000000"]) : undefined);
       setExperiments(response.experiments);
       setTotal(response.total);
     } catch (err) {
@@ -41,7 +81,9 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
     } finally {
       setLoading(false);
     }
-  }, [appliedQuery]);
+    // the ids matter only for the favourites-only list (joined, so a new array of the same ids does not reload)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appliedQuery, favouritesOnly, favouritesOnly ? favIds.join(",") : ""]);
 
   // Debounce the name filter
   useEffect(() => {
@@ -57,8 +99,10 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
     try {
       setLoadingExperiment(experiment.id);
       setError(null);
-      const bestGenome = await getBestGenome(experiment.id);
-      onSelectGenome(bestGenome.genome_id, experiment.id, experiment.name);
+      // a favourite may name its explained genome; otherwise open the best one
+      const favGenome = favourites[experiment.id]?.genome_id;
+      const genomeId = favGenome || (await getBestGenome(experiment.id)).genome_id;
+      onSelectGenome(genomeId, experiment.id, experiment.name);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load best genome");
     } finally {
@@ -175,6 +219,13 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
             {total} experiment{total !== 1 ? "s" : ""}{appliedQuery ? ` matching "${appliedQuery}"` : " available"}
             {total > experiments.length ? ` (showing ${experiments.length})` : ""}
           </p>
+          {!STATIC_MODE && (
+            <label className="hint" style={{ display: "flex", alignItems: "center", gap: 4, margin: 0 }}
+              title="Show only starred experiments">
+              <input type="checkbox" checked={favouritesOnly} onChange={(e) => setFavouritesOnly(e.target.checked)} />
+              {"\u2605"} Favourites only ({favIds.length})
+            </label>
+          )}
         </div>
       </header>
 
@@ -185,6 +236,7 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
           <table className="experiment-table">
             <thead>
               <tr>
+                {!STATIC_MODE && <th title="Favourite">{"\u2605"}</th>}
                 <th>#</th>
                 <th>Name</th>
                 <th>Status</th>
@@ -198,11 +250,33 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
             <tbody>
               {experiments.map((experiment, index) => (
                 <tr key={experiment.id}>
+                  {!STATIC_MODE && (
+                    <td className="fav-col">
+                      <button
+                        type="button"
+                        className={`fav-star ${favourites[experiment.id] ? "on" : ""}`}
+                        disabled={readOnly}
+                        aria-pressed={!!favourites[experiment.id]}
+                        title={favourites[experiment.id]
+                          ? `Favourite${favourites[experiment.id].note ? `: ${favourites[experiment.id].note}` : ""}${readOnly ? "" : " (click to remove)"}`
+                          : readOnly ? "Not a favourite" : "Add to favourites"}
+                        onClick={() => toggleFavourite(experiment)}
+                      >
+                        {favourites[experiment.id] ? "\u2605" : "\u2606"}
+                      </button>
+                    </td>
+                  )}
                   <td className="index-col">{index}</td>
                   <td className="name-col" title={experiment.name}>
                     {experiment.name.length > 30
                       ? experiment.name.slice(0, 29) + "\u2026"
                       : experiment.name}
+                    {favourites[experiment.id] && (favourites[experiment.id].label || favourites[experiment.id].tags?.length) ? (
+                      <div className="fav-meta">
+                        {favourites[experiment.id].label && <span className="fav-label">{favourites[experiment.id].label}</span>}
+                        {(favourites[experiment.id].tags || []).map((t) => <span key={t} className="fav-tag">{t}</span>)}
+                      </div>
+                    ) : null}
                   </td>
                   <td>
                     <span className={`status-badge status-${experiment.status}`}>

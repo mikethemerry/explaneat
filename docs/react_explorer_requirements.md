@@ -16,7 +16,8 @@ The explorer is an API-backed single-page app:
 
 - **Experiment List** (`ExperimentList.tsx`): Table of experiments with columns for name, dataset, generations, best fitness
 - **Dataset Setup** (`DatasetSetupModal.tsx`): Modal to download PMLB datasets, link to experiments, and create train/test splits
-- **Genome Selection**: Click "Explore" on an experiment to load its best genome into the explorer
+- **Genome Selection**: Click "Explore" on an experiment to load its best genome into the explorer (a favourite that names a genome opens that genome instead)
+- **Favourite experiments**: a star column bookmarks an experiment (click to add or remove; read only shows the stars without editing; hidden in the static appendix). "Favourites only" (remembered in localStorage) lists just the starred experiments, fetched by id so they show whatever their position in the full list. A favourite can name the genome to open (the explained one, which need not be the best), a label, a note and tags, shown under the experiment's name. A file, never the DB: `$EXPLANEAT_FAVOURITES_FILE` or `$EXPLANEAT_HOME/favourites.json`; library `explaneat/analysis/favourites.py`; CLI `explaneat favourites list|add|remove` (`add --genome <id>` finds the experiment)
 
 ### 2. Graph Rendering
 
@@ -110,7 +111,8 @@ This is the portal workflow for survival and binary classification; the user gui
 ## API Endpoints
 
 ### Experiments
-- `GET /api/experiments` - List all experiments
+- `GET /api/experiments` - List all experiments (`q` name filter; `ids` comma-separated experiment ids, e.g. the favourites)
+- `GET /api/favourites`, `PUT /api/favourites/{experiment_id}` (body: experiment_name, genome_id, label, note, tags; fields left out are kept), `DELETE /api/favourites/{experiment_id}` - favourite experiments
 - `PUT /api/experiments/{id}/dataset` - Link dataset and create split
 - `GET /api/experiments/{id}/split` - Get linked split info
 

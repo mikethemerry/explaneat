@@ -100,18 +100,26 @@ async def list_experiments(
     limit: int = Query(default=50, le=200),
     offset: int = Query(default=0, ge=0),
     q: Optional[str] = Query(default=None, description="Case-insensitive name filter"),
+    ids: Optional[str] = Query(default=None, description="Comma-separated experiment ids (e.g. the favourites)"),
 ):
     """
     List experiments sorted by creation date (most recent first).
 
     This matches the CLI's experiment listing order. ``q`` filters by a
-    case-insensitive substring of the name.
+    case-insensitive substring of the name; ``ids`` restricts the list to those experiments.
     """
     from sqlalchemy import func
 
     base = db.query(Experiment)
     if q:
         base = base.filter(Experiment.name.ilike(f"%{q}%"))
+    if ids is not None:
+        import uuid as _uuid
+        try:
+            wanted = [_uuid.UUID(i.strip()) for i in ids.split(",") if i.strip()]
+        except ValueError:
+            raise HTTPException(status_code=400, detail="ids must be comma-separated UUIDs")
+        base = base.filter(Experiment.id.in_(wanted))
     total = base.count()
 
     experiments = (
