@@ -12,6 +12,7 @@ thesis/
     exp2/       Experiment 2 LaTeX tables and vector figures (make_assets.py), preview.tex / preview.pdf
     exports/    files the thesis \input{}s or \includegraphics{}s for Chapter 7 (README.md lists each with its source)
   tablestyle/   thesis-tablestyle.tex: the one table style of the whole thesis (zebra rows, taller rows);
+                thesis-landscape.tex: sideways float pages shown turned in PDF viewers (/Rotate);
                 preview.tex / preview.pdf: every Chapter 7 upload table in that style
   scripts/      thesis_experiment_tables.py (Experiment 1-3 tables), sync_ch7_exports.py (copies experiment outputs into ch7/exports)
   notes/        THESIS_EXPERIMENTS.md (the experiment manifest), THESIS_FINAL_WORK.md (the final task list and decisions)
@@ -108,6 +109,25 @@ sequence" if the line is missing). Switches, all documented at the top of the fi
 that call `\thesistablestyle`), `\thesisnostripes` inside one table to opt it out, `\thesistablestyle[1]`
 for a table whose header is not closed by a `\midrule`. Preview: `cd thesis/tablestyle && latexmk -pdf
 preview.tex && latexmk -c`.
+
+## Landscape pages (27 Nov 2026)
+
+`tablestyle/thesis-landscape.tex` makes every page that carries a `sidewaysfigure` or `sidewaystable`
+(rotating's floats, starred forms too) open turned in a PDF viewer, so the figure or table reads the right
+way up on screen; print is unchanged. It marks each such page with the PDF `/Rotate` attribute that
+`pdflscape` sets for its `landscape` pages (90 for content turned +90, as `figuresright` does; 270 for
+-90), through pdflscape's own driver code. A mark written to the `.aux` from inside the float records the
+physical page, so it takes one more LaTeX run after floats move (latexmk and Overleaf rerun on `.aux`
+changes). Nothing in the generated floats changes; the full-page landscape screenshots
+(`sections/figures/used/ui-*.tex`) use pdflscape's `landscape` page under `\afterpage`. The Overleaf
+upload ships the file at the thesis root; in the preamble, after rotating:
+
+```latex
+\usepackage[figuresright]{rotating}
+\usepackage{pdflscape}
+\usepackage{afterpage}
+\input{thesis-landscape}
+```
 
 ## Appendix: repository reorganisation (18 Nov 2026)
 

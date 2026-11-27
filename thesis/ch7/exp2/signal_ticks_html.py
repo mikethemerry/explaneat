@@ -29,22 +29,22 @@ def main(out):
         for r in v["rows"]:
             if r.get("metric"):
                 vals = "".join(f'<td class="m">{tx(x)}</td>' for x in r["vals"])
-                rows.append(f'<tr class="met"><td class="sig">{r["name"]}</td>{vals}<td class="n">{r["summary"]}</td></tr>')
+                rows.append(f'<tr class="met"><td class="sig">{r["name"]}</td>{vals}<td class="n">{r["summary"]}</td><td class="n"></td></tr>')
                 continue
             if "group" in r:
-                rows.append(f'<tr class="grp"><td colspan="12">{tx(r["group"])}</td></tr>')
+                rows.append(f'<tr class="grp"><td colspan="13">{tx(r["group"])}</td></tr>')
                 continue
             cells = "".join(
                 '<td class="c">' + ("✓" if c["tick"] else "") +
                 (f'<sup>{c["note"]}</sup>' if c["tick"] and c["note"] else "") + "</td>" for c in r["cells"])
             usual = f' <i class="usual">(usually {r["usual"]})</i>' if r["usual"] else ""
-            rows.append(f'<tr><td class="sig">{tx(r["name"])}{usual}</td>{cells}<td class="n">{r["count"]}</td></tr>')
+            rows.append(f'<tr><td class="sig">{tx(r["name"])}{usual}</td>{cells}<td class="n">{r["count"]}</td><td class="n">{tx(r.get("size", ""))}</td></tr>')
         legend = " · ".join(f"<sup>{l}</sup> {html.escape(t)}" for l, t in v["legend"])
         extra = " · Positive class: income ≤ $50K." if key == "adult" else ""
         head = "".join(f"<th>s{i}</th>" for i in range(10))
         secs.append(f'''<section id="{key}"><header class="sh"><h2>{v["title"]}</h2>
 <button class="copy" data-k="{key}">Copy LaTeX</button></header>
-<div class="tw"><table><thead><tr><th class="sig"></th>{head}<th>median / n</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
+<div class="tw"><table><thead><tr><th class="sig"></th>{head}<th>median / n</th><th>Size</th></tr></thead><tbody>{"".join(rows)}</tbody></table></div>
 <p class="legend">✓ the signal appears in that seed's network. {legend}{extra}</p>
 <textarea class="src" id="src-{key}" readonly>{html.escape(v["tex"])}</textarea></section>''')
     nav = "".join(f'<a href="#{k}">{v["title"]}</a>' for k, v in d.items())

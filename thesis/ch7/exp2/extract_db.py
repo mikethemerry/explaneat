@@ -15,6 +15,7 @@ database. Outputs (data/):
                    (projection on the catalogue basis, experiments/churn_signals/figures.py)
 - pairs_s2.json    whole-model pairs plot of heart100-s2 (viz_data.compute_pairs, others at the
                    training median, axes in real units)
+- hierarchy.json   per network: the root annotation and its direct children (first-order parts)
 - structure_metrics.json  per network (Adult, Churn, Heart-100; seeds 0-9): the library's density,
                    skippiness and number of layers (ExplaNEAT.density / skippines / depth on the genome)
 """
@@ -285,7 +286,49 @@ def structure_metrics():
     return out
 
 
-JOBS = {"structure_metrics.json": structure_metrics, "churn_blindspot.json": churn_blindspot, "agreement.json": agreement, "paper_net.json": paper_net, "s8_ice.npz": s8_ice,
+def hierarchy():
+    """Each Experiment 2 network's annotation hierarchy, from its explanation's operations (read only): the root
+    (the annotation that is no other's child; the hierarchy check of explaneat.analysis.explanation_tools) and its
+    direct children, the first-order parts below the whole-model explanation. Children are named in the annotate
+    operations by annotation name or by the synthetic id ann_<seq>; both are resolved to names."""
+    from compute_runs import ReadOnlySession
+    from explaneat.db import db
+    from explaneat.db.models import Explanation
+    db.init_db(os.environ["DATABASE_URL"])
+    runs = {"adult": ("experiments/10seed/runs.csv", "adult"),
+            "churn100": ("experiments/churn/runs_churn100.csv", None),
+            "heart100": ("experiments/10seed/runs_heart100.csv", None)}
+    out = {}
+    for study, (f, ds) in runs.items():
+        out[study] = {}
+        for r in _runs(f):
+            if ds and r["dataset"] != ds:
+                continue
+            with ReadOnlySession() as s:
+                ex = s.query(Explanation).filter(Explanation.genome_id == uuid.UUID(r["genome_id"])).one()
+                ops = list(ex.operations or [])
+            anns, by_id = {}, {}
+            for op in ops:
+                if op.get("type") != "annotate":
+                    continue
+                p = op.get("params", {}) or {}
+                name = p.get("name") or f"ann_{op.get('seq', 0)}"
+                anns[name] = list(p.get("child_annotation_ids") or [])
+                for k in ((op.get("result") or {}).get("annotation_id"), f"ann_{op.get('seq', 0)}"):
+                    if k:
+                        by_id[k] = name
+            anns = {a: [by_id.get(c, c) for c in ch] for a, ch in anns.items()}
+            child = {c for ch in anns.values() for c in ch}
+            roots = [a for a in anns if a not in child]
+            assert len(roots) == 1, (study, r["seed"], roots)
+            kids = anns[roots[0]]
+            out[study][r["seed"]] = {"genome_id": r["genome_id"], "root": roots[0], "first_order": len(kids),
+                                     "first_order_parts": kids, "first_order_compositions": sum(bool(anns.get(k)) for k in kids),
+                                     "n_annotations": len(anns)}
+    return out
+
+
+JOBS = {"hierarchy.json": hierarchy, "structure_metrics.json": structure_metrics, "churn_blindspot.json": churn_blindspot, "agreement.json": agreement, "paper_net.json": paper_net, "s8_ice.npz": s8_ice,
         "churn_shapes.json": churn_shapes, "pairs_s2.json": pairs_s2}
 
 

@@ -42,6 +42,9 @@ if [[ "${1:-}" == "--with-db" ]]; then
   env $V4 uv run python experiments/adult_signals/catalogue.py --refresh         # ~5 min
   env $V4 uv run python experiments/heart100_audit/audit.py                      # ~5 min (uses committed cache/heart40.*)
   env $V4 uv run python experiments/heart100_audit/summarise.py
+  # Size column of the tick tables: combined SD of the always-present linear terms (after the three analyses)
+  env $V4 PGOPTIONS="-c default_transaction_read_only=on" OMP_NUM_THREADS=1 PYTHONHASHSEED=0 \
+    uv run python experiments/signal_size/combined_linear.py                     # ~30 s -> combined_linear.csv
   # Signal checks: shared presence rule (explaneat/analysis/signal_presence.py) is applied by the three
   # analyses above; then the description checks and the completeness check
   env $V4 uv run python experiments/signal_completeness/load.py                  # read-only DB -> cache/*.pkl (~3 min)
@@ -104,6 +107,11 @@ uv run python thesis/ch7/exp1/make_figures.py           # Experiment 1 figures (
 uv run python thesis/ch7/exp1/networks.py               # Experiment 1 appendix: appendix_networks.tex +
                                                         # figures/exp1/networks/*.pdf (after make_figures.py: it
                                                         # inlines the appendix-group floats)
+uv run python thesis/ch7/ui_figures.py                  # ExplaNEAT interface figures: the lettered screenshots
+                                                        # (thesis/ch7/screenshots/ch7-ui-detail*-panels.png, made by
+                                                        # capture_ui_details.mjs against a running explorer; not run here)
+uv run python thesis/ch7/ws_figures.py                  # worked example (churn100-s5): network PDFs + the ch7-ws-*
+                                                        # screenshots as floats with their own labels
 uv run python thesis/scripts/ch7_figures_index.py       # thesis/ch7/FIGURES.md + thesis/ch7/figures/preview.tex
                                                         # (preview: cd thesis/ch7/figures && latexmk -pdf preview.tex)
 uv run python thesis/ch7/exp2/completeness_table.py  # exp2-signal-completeness.tex (not in the Overleaf upload)

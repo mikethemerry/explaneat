@@ -1,0 +1,62 @@
+% thesis-landscape.tex -- every sideways float page is shown turned in PDF viewers.
+%
+% Load in the preamble after rotating and pdflscape:
+%   \usepackage[figuresright]{rotating}
+%   \usepackage{pdflscape}
+%   \input{thesis-landscape}
+%
+% rotating's sidewaysfigure / sidewaystable (and the starred forms) turn the float's content on a
+% portrait page; the page itself stays portrait, so a viewer shows the figure on its side. This file
+% marks each page that carries one with a PDF /Rotate (90 when the content was turned +90, as with
+% figuresright; 270 when it was turned -90), the same page attribute pdflscape sets for a landscape
+% page, so the viewer shows the page turned and the figure the right way up. Print is unchanged.
+%
+% How: a mark written to the .aux, from inside the float, records the physical page it is shipped on
+% and the angle; on the next run that page gets the attribute through pdflscape's driver code
+% (\PLS@Rotate: pdfTeX, LuaTeX, XeTeX, dvips). It needs one more LaTeX run after the floats move
+% (latexmk and Overleaf rerun on .aux changes). Pages already rotated by pdflscape's landscape
+% environment are left alone.
+\makeatletter
+\@ifpackageloaded{rotating}{}{\PackageError{thesis-landscape}{Load rotating before thesis-landscape}\@ehc}
+\@ifpackageloaded{pdflscape}{}{\PackageError{thesis-landscape}{Load pdflscape before thesis-landscape}\@ehc}
+\RequirePackage{etoolbox}
+
+% The physical page: stepped first thing in shipout/before, so it holds page k from page k's hooks until
+% page k+1 starts, which covers the moment page k's \write marks are flushed (after its hooks).
+\newcount\thesis@abspage \global\thesis@abspage=\z@
+\newif\ifthesis@rotset
+
+% In the .aux: page N is turned by A degrees (90 or -90).
+\def\thesis@rotpage#1#2{\expandafter\gdef\csname thesis@rot@#1\endcsname{#2}}
+\AtBeginDocument{\immediate\write\@auxout{\string\providecommand\string\thesis@rotpage[2]{}}}
+
+% The mark, put inside the float beside the rotated box, so it is written when that page ships.
+% (\noexpand: \protected@write's \edef must leave the page number to be read at shipout, as \thepage is.)
+\def\thesis@rotmark#1{\protected@write\@auxout{}{\string\thesis@rotpage{\noexpand\the\thesis@abspage}{#1}}}
+
+\AddToHook{shipout/before}{%
+  \global\advance\thesis@abspage\@ne
+  \ifcsname thesis@rot@\the\thesis@abspage\endcsname
+    \ifnum\csname thesis@rot@\the\thesis@abspage\endcsname<\z@
+      \PLS@Rotate{270}%
+    \else
+      \PLS@Rotate{90}%
+    \fi
+    \global\thesis@rotsettrue
+  \fi}
+\AddToHook{shipout/after}{%
+  \ifthesis@rotset \PLS@Rotate{0}\global\thesis@rotsetfalse \fi}
+
+% Patch rotating: mark the page wherever it turns a float's box (both directions, single and double
+% column floats).
+\def\thesis@patchrot#1{%
+  \patchcmd#1{\rotatebox{90}{\box\rot@float@box}}{\thesis@rotmark{90}\rotatebox{90}{\box\rot@float@box}}{}%
+    {\PackageWarning{thesis-landscape}{Could not patch \string#1 (+90)}}%
+  \patchcmd#1{\rotatebox{-90}{\box\rot@float@box}}{\thesis@rotmark{-90}\rotatebox{-90}{\box\rot@float@box}}{}%
+    {\PackageWarning{thesis-landscape}{Could not patch \string#1 (-90)}}}
+\thesis@patchrot\end@rotfloat
+\ifdefined\end@rotdblfloat \thesis@patchrot\end@rotdblfloat \fi
+% rotating copied \end@rotfloat into the end macros with \let when it loaded: point them at the patched one
+\let\endsidewaysfigure\end@rotfloat
+\let\endsidewaystable\end@rotfloat
+\makeatother
