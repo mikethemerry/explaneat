@@ -234,7 +234,10 @@ async def get_review(label: str, recheck: bool = True):
     return {
         "label": label, "genome_id": r.genome_id, "protocol": PROTOCOL, "target_hash": r.target_hash,
         "records_dir": er.records_dir_of(label), "layers_dir": er.rel(layer_path(label).parent),
-        "record_source": e.public() if e is not None else None, "review_dir": str(review_dir()),
+        "record_source": {**e.public(), **er.record_ref(e)} if e is not None else None,
+        "other_records": ([er.record_ref(x) for x in er.entries_for_genome(r.genome_id) if x.label != label]
+                          if r.genome_id else []),
+        "review_dir": str(review_dir()),
         "store": str(vd.path_for(label)), "context": context,
         "experiment": _experiment_of(r.genome_id),
         "record": {k: rec.get(k) for k in ("summary", "hidden_nodes", "n_leaf_annotations", "n_composition_annotations",

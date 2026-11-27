@@ -15,8 +15,10 @@ import {
   type CheckResult,
   type ExplanationRecord,
   type ImportPreview,
+  type RecordRefT,
   type RecordSource,
 } from "../api/tools";
+import { OtherRecordsNotice, RecordSourceLine } from "./RecordIdentity";
 import { useAppConfig } from "../api/appConfig";
 
 const fmt = (v: unknown, d = 3) =>
@@ -43,7 +45,9 @@ export function RecordPanel({ genomeId, onOperationChange }: { genomeId: string;
   const cfg = useAppConfig();
   const [record, setRecord] = useState<ExplanationRecord | null>(null);
   const [searched, setSearched] = useState<{ dirs: string[]; database: boolean }>({ dirs: [], database: false });
-  const [source, setSource] = useState<RecordSource | null>(null);
+  const [source, setSource] = useState<(RecordSource & Partial<RecordRefT>) | null>(null);
+  const [others, setOthers] = useState<RecordRefT[]>([]);
+  const [label, setLabel] = useState<string | undefined>(undefined);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [check, setCheck] = useState<CheckResult | null>(null);
@@ -67,8 +71,9 @@ export function RecordPanel({ genomeId, onOperationChange }: { genomeId: string;
   useEffect(() => {
     setLoading(true);
     startedAt.current = Date.now();
-    getGenomeRecord(genomeId)
+    getGenomeRecord(genomeId, label)
       .then((r) => {
+        setOthers(r.others || []);
         setRecord(r.record);
         setSearched({ dirs: r.records_dirs?.length ? r.records_dirs : [r.records_dir], database: !!r.database });
         setSource(r.source || null);
@@ -80,7 +85,7 @@ export function RecordPanel({ genomeId, onOperationChange }: { genomeId: string;
       })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)))
       .finally(() => setLoading(false));
-  }, [genomeId]);
+  }, [genomeId, label]);
 
   useEffect(() => {
     const t = setInterval(() => setElapsed(Math.round((Date.now() - startedAt.current) / 60000)), 30000);
@@ -162,9 +167,10 @@ export function RecordPanel({ genomeId, onOperationChange }: { genomeId: string;
           <>
             <h5>
               Record <code>{record.label}</code>{" "}
-              {source && !cfg.static && <span className="hint" title={source.source}>({source.study}, {source.storage === "db" ? "database" : "file"}){" "}</span>}
               {record.mike_verification?.verified ? <span className="check-pill ok">✓ verified by Mike</span> : <span className="check-pill bad">not verified</span>}
             </h5>
+            {source && !cfg.static && <RecordSourceLine source={source} />}
+            {!cfg.static && <OtherRecordsNotice others={others} current={record.label} onShow={(l) => setLabel(l)} />}
             {record.summary && <p><strong>Summary.</strong> {record.summary}</p>}
             {record.resisted && <p><strong>What resisted.</strong> {record.resisted}</p>}
             {record.tool_bugs && <p className="hint"><strong>Tool notes.</strong> {record.tool_bugs}</p>}

@@ -187,13 +187,19 @@ async def category_offsets(
 
 
 @router.get("/record")
-async def genome_record(genome_id: str = Path(...)):
-    """The Claude-produced explanation record for this genome, if any."""
-    e = er.find_entry_for_genome(genome_id)
+async def genome_record(genome_id: str = Path(...), label: Optional[str] = None):
+    """The Claude-produced explanation record for this genome, if any (``?label=`` picks one of
+    its records when it has several; ``others`` lists the rest, so the panel can say which record
+    it shows and link to the others)."""
+    entries = er.entries_for_genome(genome_id)
+    e = next((x for x in entries if x.label == label), None) if label else None
+    e = e or (entries[0] if entries else None)
     rec = er.load_record(e.label) if e is not None else None
     where = er.searched()
     return {"record": rec, "records_dir": str(er.records_dir()), "records_dirs": where["records_dirs"],
-            "database": where["database"], "source": e.public() if e is not None else None}
+            "database": where["database"],
+            "source": {**e.public(), **er.record_ref(e)} if e is not None else None,
+            "others": [er.record_ref(x) for x in entries if e is not None and x.label != e.label]}
 
 
 # ---------------------------------------------------------------- import / export

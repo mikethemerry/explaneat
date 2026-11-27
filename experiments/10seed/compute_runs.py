@@ -52,7 +52,6 @@ import argparse
 import csv
 import sys
 import uuid
-from collections import defaultdict
 from pathlib import Path
 
 import numpy as np
@@ -65,9 +64,8 @@ REPO = HERE.parents[1]
 sys.path.insert(0, str(REPO))
 
 from explaneat.core.config_utils import load_neat_config  # noqa: E402
-from explaneat.core.explaneat import ExplaNEAT  # noqa: E402
-from explaneat.core.genome_network import NodeType  # noqa: E402
 from explaneat.core.neuralneat import NeuralNeat  # noqa: E402
+from explaneat.analysis.model_summary import network_structure  # noqa: E402
 from explaneat.db.base import db  # noqa: E402
 from explaneat.db.models import Dataset, DatasetSplit, Experiment, Genome  # noqa: E402
 
@@ -225,83 +223,9 @@ def feature_of(name):
     return name.split(":", 1)[0]
 
 
-def structure(genome, config, feature_names):
-    ph = ExplaNEAT(genome, config).get_phenotype_network()
-    input_keys = [str(k) for k in config.genome_config.input_keys]
-    assert len(input_keys) == len(feature_names), "inputs != features"
-    # input key i <-> data column i (NeuralNeat input order)
-    feat = {k: feature_of(feature_names[i]) for i, k in enumerate(input_keys)}
-    inputs = set(input_keys)
-    outputs = {str(k) for k in config.genome_config.output_keys}
-    edges = [(c.from_node, c.to_node) for c in ph.connections if c.enabled]
-    hidden = [n.id for n in ph.nodes if n.type == NodeType.HIDDEN]
-    nodes = {n.id for n in ph.nodes} | inputs
-
-    succ, pred = defaultdict(list), defaultdict(list)
-    for a, b in edges:
-        succ[a].append(b)
-        pred[b].append(a)
-
-    # topological order (Kahn) over nodes touched by edges
-    indeg = {n: len(pred[n]) for n in nodes}
-    order, queue = [], [n for n in nodes if indeg[n] == 0]
-    while queue:
-        n = queue.pop()
-        order.append(n)
-        for m in succ[n]:
-            indeg[m] -= 1
-            if indeg[m] == 0:
-                queue.append(m)
-    assert len(order) == len(nodes), "phenotype is not a DAG"
-
-    depth = {n: 0 for n in nodes}
-    for n in order:
-        for m in succ[n]:
-            depth[m] = max(depth[m], depth[n] + 1)
-    # nodes with no inputs in the phenotype other than inputs should not exist
-    for n in hidden:
-        assert pred[n], f"hidden node {n} without incoming edge"
-
-    net_depth = max(depth[o] for o in outputs if o in depth)
-    direct_io = [(a, b) for a, b in edges if a in inputs and b in outputs]
-    skips_all = [(a, b) for a, b in edges if depth[b] > depth[a] + 1]
-    skips = [e for e in skips_all if not (e[0] in inputs and e[1] in outputs)]
-
-    fanin = [len(pred[h]) for h in hidden]
-
-    # upstream original features per hidden node
-    upstream = {}
-    for n in order:
-        s = {feat[n]} if n in inputs else set()
-        for p in pred[n]:
-            s |= upstream[p]
-        upstream[n] = s
-    nfeat = [len(upstream[h]) for h in hidden]
-
-    connected = {a for a, _ in edges if a in inputs}
-    nan = float("nan")
-    conn_genes = list(genome.connections.values())
-    return {
-        "n_inputs": len(inputs),
-        "inputs_connected": len(connected),
-        "inputs_unused": len(inputs) - len(connected),
-        "hidden_nodes": len(hidden),
-        "phenotype_connections_enabled": len(edges),
-        "genome_node_genes": len(genome.nodes),
-        "genome_conn_genes_total": len(conn_genes),
-        "genome_conn_genes_enabled": sum(1 for c in conn_genes if c.enabled),
-        "genome_genes_total": len(genome.nodes) + len(conn_genes),
-        "depth": net_depth,
-        "skip_connections": len(skips),
-        "direct_io_edges": len(direct_io),
-        "skip_connections_incl_direct": len(skips_all),
-        "hidden_fanin_mean": float(np.mean(fanin)) if fanin else nan,
-        "hidden_fanin_max": int(max(fanin)) if fanin else nan,
-        "structproxy_share_hidden_le2_features":
-            float(np.mean([k <= 2 for k in nfeat])) if nfeat else nan,
-        "structproxy_median_features_per_hidden":
-            float(np.median(nfeat)) if nfeat else nan,
-    }
+# The phenotype size / shape definitions above (connected inputs, depth, skip connections, ...)
+# live in the library so the explorer's model summary uses the same code.
+structure = network_structure
 
 
 def genome_metrics(session, genome_uuid, data, boot_idx):

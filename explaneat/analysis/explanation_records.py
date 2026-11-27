@@ -510,6 +510,25 @@ def find_entry_for_genome(genome_id: str) -> Optional[Entry]:
                                                  ie[1].label != ie[1].file_label, ie[0]))[1]
 
 
+def entries_for_genome(genome_id: str) -> List[Entry]:
+    """Every record of a genome (a genome explained in several record sets, e.g. the v3 and v4
+    runs), the one ``find_entry_for_genome`` picks first, then the catalogue order."""
+    cands = [e for e in catalog() if e.genome_id == str(genome_id)]
+    first = find_entry_for_genome(genome_id) if cands else None
+    return ([first] if first else []) + [e for e in cands if first is None or e.label != first.label]
+
+
+def record_ref(e: Entry) -> Dict[str, Any]:
+    """A short reference to a record for "this genome has other records" notices: label, study,
+    storage, source and whether Mike verified it."""
+    try:
+        mv = (_load_entry(e).get("mike_verification") or {})
+    except (OSError, ValueError):
+        mv = {}
+    return {"label": e.label, **e.public(), "verified": bool(mv.get("verified")),
+            "location": f"database (exported to {e.source})" if e.storage == "db" else rel(e.path or e.source)}
+
+
 def find_record_for_genome(genome_id: str, directory: Optional[Path] = None) -> Optional[Dict[str, Any]]:
     if directory is not None:
         d = Path(directory)

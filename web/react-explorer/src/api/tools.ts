@@ -262,10 +262,19 @@ export const listRecords = () =>
     `${API_BASE}/records`,
   );
 
-export const getGenomeRecord = (genomeId: string) =>
-  req<{ record: ExplanationRecord | null; records_dir: string; records_dirs?: string[]; database?: boolean; source?: RecordSource | null }>(
-    `${g(genomeId)}/tools/record`,
-  );
+/** One of a genome's records (see api/summary.ts RecordRef). */
+export type RecordRefT = RecordSource & { label: string; verified: boolean; location: string };
+
+export const getGenomeRecord = (genomeId: string, label?: string) =>
+  req<{
+    record: ExplanationRecord | null;
+    records_dir: string;
+    records_dirs?: string[];
+    database?: boolean;
+    source?: (RecordSource & Partial<RecordRefT>) | null;
+    /** the genome's other records (a genome explained in several record sets) */
+    others?: RecordRefT[];
+  }>(`${g(genomeId)}/tools/record${label ? `?label=${encodeURIComponent(label)}` : ""}`);
 
 export const putVerification = (label: string, v: { verified: boolean; minutes?: number | null; changes: string; notes?: string }) =>
   req<{ label: string; mike_verification: MikeVerification; stored_in?: string }>(
