@@ -40,85 +40,33 @@ import csv
 import os
 import sys
 import uuid
-from collections import Counter
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parents[1]
 
-# evidence categories written by the explorer API (explaneat/api/schemas.py), not by the agent's tools
-API_CATEGORIES = ("analytical_methods", "visualizations", "counterfactuals", "other_evidence")
+sys.path.insert(0, str(REPO))
+# the definitions (which writes count, leaf vs composition) live in the library so the explorer's
+# model summary uses the same code
+from explaneat.analysis.model_summary import (API_CATEGORIES, annotation_counts,  # noqa: E402,F401
+                                              explanation_window, stream_writes, ts)
 FIELDS = ["label", "genome_id", "explanation_id", "database", "record_start", "record_end", "record_minutes",
           "db_start", "db_end", "db_minutes", "difference_minutes", "n_operations", "n_evidence_records",
           "n_log_entries", "n_log_before_start", "n_excluded_writes", "n_writes_after_record_end",
           "n_leaf_db", "n_composition_db", "n_leaf_record", "n_composition_record"]
 
 
-def ts(s) -> datetime:
-    """An ISO timestamp (or datetime) as an aware UTC datetime; naive values are UTC."""
-    d = s if isinstance(s, datetime) else datetime.fromisoformat(str(s).replace("Z", "+00:00"))
-    return (d if d.tzinfo else d.replace(tzinfo=timezone.utc)).astimezone(timezone.utc)
-
-
-def _record_times(rec, out):
-    for k in ("timestamp", "amended_at"):
-        if rec.get(k):
-            out.append(ts(rec[k]))
-    for h in rec.get("history") or []:
-        if h.get("replaced_at"):
-            out.append(ts(h["replaced_at"]))
-
-
-def stream_writes(operations):
-    """(included, n_excluded, n_evidence_records): timestamps of the agent's writes in an operations stream."""
-    inc, n_excl, n_rec = [], 0, 0
-    for op in operations:
-        if op.get("created_at"):
-            inc.append(ts(op["created_at"]))
-        ev = (op.get("params") or {}).get("evidence")
-        if not isinstance(ev, dict):
-            continue
-        for r in ev.get("records") or []:
-            n_rec += 1
-            _record_times(r, inc)
-            n_excl += bool(r.get("provenance_fixed_at"))
-        for d in ev.get("deleted") or []:
-            if d.get("deleted_at"):
-                inc.append(ts(d["deleted_at"]))
-            _record_times(d.get("record") or {}, inc)
-        n_excl += sum(len(ev.get(c) or []) for c in API_CATEGORIES)
-    return inc, n_excl, n_rec
-
-
-def annotation_counts(operations):
-    """(leaf, composition) annotate operations in the stream."""
-    c = Counter("composition" if (o.get("params") or {}).get("child_annotation_ids") else "leaf"
-                for o in operations if o.get("type") == "annotate")
-    return c["leaf"], c["composition"]
-
-
 def explaining_window(session, genome_id):
     """The explaining window of the genome's one explanation (read with the given session)."""
     from sqlalchemy import select
-    from explaneat.db.models import EvidenceLogEntry, Explanation
+    from explaneat.db.models import Explanation
     gid = uuid.UUID(str(genome_id))
     ex = session.execute(select(Explanation).where(Explanation.genome_id == gid)).scalars().all()
     assert len(ex) == 1, (genome_id, len(ex))
-    ex = ex[0]
-    ops = list(ex.operations or [])
-    start = ts(ex.created_at)
-    log = [ts(t) for t in session.execute(select(EvidenceLogEntry.created_at)
-                                          .where(EvidenceLogEntry.genome_id == gid)).scalars()]
-    inc, n_excl, n_rec = stream_writes(ops)
-    inc += [t for t in log if t >= start]
-    end = max(inc)
-    leaf, comp = annotation_counts(ops)
-    return {"explanation_id": str(ex.id), "start": start, "end": end,
-            "minutes": round((end - start).total_seconds() / 60, 1),
-            "n_operations": len(ops), "n_evidence_records": n_rec, "n_log_entries": len(log),
-            "n_log_before_start": sum(t < start for t in log), "n_excluded_writes": n_excl,
-            "writes": inc, "leaf": leaf, "composition": comp}
+    w = explanation_window(session, ex[0])
+    assert w["writes"], (genome_id, "no timestamped writes")
+    return w
 
 
 def iso(d: datetime) -> str:

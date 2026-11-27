@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from .routes import experiments, genomes, operations, analysis, datasets, evidence, training, config_templates
-from .routes import explain_tools, records, lineage, portal, review, features, favourites
+from .routes import explain_tools, records, lineage, portal, review, features, favourites, summary
 
 
 logger = logging.getLogger(__name__)
@@ -66,7 +66,10 @@ def create_app() -> FastAPI:
 
     app.middleware("http")(read_only_middleware)
 
-    # Include routers
+    # Include routers. The experiments summary first: /api/experiments/summary is not an
+    # experiment id.
+    app.include_router(summary.experiments_router, prefix="/api/experiments", tags=["summary"])
+    app.include_router(summary.genome_router, prefix="/api/genomes", tags=["summary"])
     app.include_router(
         experiments.router,
         prefix="/api/experiments",

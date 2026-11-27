@@ -3,6 +3,8 @@
  * Routes: explaneat/api/routes/review.py.
  */
 
+import type { RecordRef } from "./summary";
+
 const API_BASE = "/api/review";
 
 export class ReviewApiError extends Error {
@@ -136,6 +138,10 @@ export type ReviewData = {
   layers_dir: string;
   review_dir: string;
   store: string;
+  /** which record this is: its study and where it is stored */
+  record_source?: RecordRef | null;
+  /** the genome's other records (e.g. the v3 and v4 records of one genome) */
+  other_records?: RecordRef[];
   experiment: { in_db: boolean; experiment_id?: string; experiment_name?: string };
   record: {
     summary: string | null;

@@ -24,6 +24,7 @@ import {
   type SignoffResult,
 } from "../api/review";
 import { HierarchyPanel } from "./HierarchyPanel";
+import { OtherRecordsNotice, RecordSourceLine } from "./RecordIdentity";
 
 type SideTab = "progress" | "hierarchy" | "leaves" | "signoff";
 
@@ -345,6 +346,8 @@ export function ReviewPage({ label, onBack }: { label: string; onBack: () => voi
           <button className={"op-btn " + (view === "document" ? "primary" : "secondary")} onClick={() => setView("document")}>Document</button>
         </div>
       </header>
+      {data.record_source && <RecordSourceLine source={data.record_source} />}
+      <OtherRecordsNotice others={data.other_records || []} current={label} />
       {data.record.summary && <p className="hint review-summary">{data.record.summary}</p>}
 
       <div className={"review-body" + (tab === "hierarchy" ? " wide" : "")}>

@@ -9,7 +9,8 @@ import {
 import { DatasetSetupModal } from "./DatasetSetupModal";
 import { ExportModal } from "./ExportPanel";
 import { ExperimentCreateModal } from "./ExperimentCreateModal";
-import { useReadOnly } from "../api/appConfig";
+import { useAppConfig } from "../api/appConfig";
+import { ExperimentSummaryModal } from "./ModelSummary";
 import { STATIC_MODE } from "../api/staticData";
 import { listFavourites, setFavourite, removeFavourite, type Favourite } from "../api/favourites";
 
@@ -29,7 +30,9 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
   const [resumingExperiment, setResumingExperiment] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [appliedQuery, setAppliedQuery] = useState("");
-  const readOnly = useReadOnly();
+  const cfg = useAppConfig();
+  const readOnly = cfg.read_only;
+  const [summaryOf, setSummaryOf] = useState<{ id: string; name: string } | null>(null);
   // Favourite experiments (a file on the server; not in the static appendix)
   const [favourites, setFavourites] = useState<Record<string, Favourite>>({});
   const [favouritesOnly, setFavouritesOnly] = useState<boolean>(() => {
@@ -335,6 +338,13 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
                       >
                         Export
                       </button>}
+                      {!cfg.static && <button
+                        className="op-btn"
+                        title="Model summary: AUC, network size and shape, parts, coverage and minutes of the explained genome(s); same-study view with median (IQR)"
+                        onClick={() => setSummaryOf({ id: experiment.id, name: experiment.name })}
+                      >
+                        Summary
+                      </button>}
                       <button
                         className="explore-btn"
                         onClick={() => handleSelectExperiment(experiment)}
@@ -357,6 +367,16 @@ export function ExperimentList({ onSelectGenome }: ExperimentListProps) {
         </p>
       </div>
 
+      {summaryOf && (
+        <ExperimentSummaryModal
+          experiment={summaryOf}
+          onClose={() => setSummaryOf(null)}
+          onOpenGenome={(gid, eid, name) => {
+            setSummaryOf(null);
+            onSelectGenome(gid, eid, name);
+          }}
+        />
+      )}
       {exporting && (
         <ExportModal target={{ kind: "experiment", id: exporting.id, name: exporting.name }} onClose={() => setExporting(null)} />
       )}

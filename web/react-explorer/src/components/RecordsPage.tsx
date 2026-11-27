@@ -68,6 +68,12 @@ export function RecordsPage({
     });
     return out;
   }, [shown]);
+  // a genome explained in several record sets (e.g. v3 "adult-s3" and v4 "10seed-v4.adult-s3")
+  const byGenome = useMemo(() => {
+    const m = new Map<string, RecordSummary[]>();
+    records.forEach((r) => m.set(r.genome_id, [...(m.get(r.genome_id) || []), r]));
+    return m;
+  }, [records]);
   const nVerified = records.filter((r) => r.verified).length;
   const minutes = records.reduce((a, r) => a + (r.mike_verification?.minutes || 0), 0);
 
@@ -127,7 +133,17 @@ export function RecordsPage({
             ) : null,
             ...grp.rows.map((r) => (
             <tr key={r.label}>
-              <td><strong>{r.label}</strong>{r.storage === "db" && <span className="hint" title={r.source}> db</span>}</td>
+              <td>
+                <strong>{r.label}</strong>{r.storage === "db" && <span className="hint" title={r.source}> db</span>}
+                {(byGenome.get(r.genome_id)?.length || 0) > 1 && (
+                  <span
+                    className="check-pill warn same-genome"
+                    title={`The same genome has other records: ${byGenome.get(r.genome_id)!.filter((o) => o.label !== r.label).map((o) => `${o.label} (${o.study})`).join(", ")}`}
+                  >
+                    same genome as {byGenome.get(r.genome_id)!.filter((o) => o.label !== r.label).map((o) => o.label).join(", ")}
+                  </span>
+                )}
+              </td>
               <td>{r.orchestrator_full_coverage == null ? "—" : r.orchestrator_full_coverage ? "yes" : "no"}</td>
               <td>{r.agrees_with_agent == null ? "—" : r.agrees_with_agent ? "✓" : "✗"}</td>
               <td>{r.n_leaf_annotations ?? "—"} / {r.n_composition_annotations ?? "—"}</td>

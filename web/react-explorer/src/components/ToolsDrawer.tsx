@@ -2,7 +2,7 @@
  * Bottom drawer of the genome explorer with the explanation tools the 10-seed
  * agents ran as scripts: review & verify a Claude explanation record, automatic
  * checks + coverage checklist, unit activity, candidate subgraphs, restore gain,
- * one-hot category offsets, and lineage.
+ * one-hot category offsets, lineage, and the model summary (ModelSummary.tsx).
  */
 import { useAppConfig } from "../api/appConfig";
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
@@ -23,12 +23,14 @@ import type { HighlightKind } from "./NetworkViewer";
 import { RecordPanel } from "./RecordPanel";
 import { LineagePanel, type LineageView } from "./LineagePanel";
 import { ExportPanel } from "./ExportPanel";
+import { GenomeSummaryTab } from "./ModelSummary";
 import { useFeatureLabels, withLabel, nodeWithFeature } from "../featureLabels";
 
-export type ToolsTab = "review" | "features" | "checks" | "units" | "candidates" | "restore" | "categories" | "lineage" | "export";
+export type ToolsTab = "review" | "summary" | "features" | "checks" | "units" | "candidates" | "restore" | "categories" | "lineage" | "export";
 
 const TABS: { key: ToolsTab; label: string; title: string }[] = [
   { key: "review", label: "Review & verify", title: "Claude explanation record, Mike's verification, import/export" },
+  { key: "summary", label: "Model summary", title: "Train/test AUC, inputs used, hidden nodes, skippiness, density, depth, parts, coverage, minutes: the Chapter 7 Experiment 2 table row" },
   { key: "features", label: "Feature key", title: "Every input: raw feature name, readable label from the dataset codebook, what 1 means" },
   { key: "checks", label: "Checks & coverage", title: "Function preservation, closed-form error, coverage and single-root checklist" },
   { key: "units", label: "Unit activity", title: "Dead / always-on (affine) / rare / hinge hidden units on train" },
@@ -80,7 +82,9 @@ const Status = ({ ok, label }: { ok: boolean; label: string }) => (
 export function ToolsDrawer(props: Props) {
   const cfg = useAppConfig();
   // read only: no export packs (they write files); the static appendix has no lineage (ancestors are not exported)
-  const tabs = TABS.filter((t) => !(cfg.read_only && t.key === "export") && !(cfg.static && t.key === "lineage"));
+  const tabs = TABS.filter(
+    (t) => !(cfg.read_only && t.key === "export") && !(cfg.static && (t.key === "lineage" || t.key === "summary")),
+  );
   const [open, setOpen] = useState(true);
   const [tab, setTab] = useState<ToolsTab>("review");
   const { genomeId, model, annotations, refreshKey, onSelectNodes, onHighlight } = props;
@@ -118,6 +122,7 @@ export function ToolsDrawer(props: Props) {
           {tab === "review" && (
             <RecordPanel genomeId={genomeId} onOperationChange={props.onOperationChange} />
           )}
+          {tab === "summary" && <GenomeSummaryTab genomeId={genomeId} />}
           {tab === "features" && <FeatureKeyTab model={model} onSelectNodes={onSelectNodes} />}
           {tab === "checks" && (
             <ChecksTab genomeId={genomeId} refreshKey={refreshKey} onSelectNodes={onSelectNodes} onHighlight={onHighlight} />
