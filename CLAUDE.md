@@ -229,7 +229,7 @@ Key patterns:
 Single-page app built with React + TypeScript + Vite, served as static files:
 
 - **`App.tsx`**: Top-level routing between experiment list and genome explorer
-- **`ExperimentList.tsx`**: Lists experiments with dataset setup buttons
+- **`ExperimentList.tsx`**: Lists experiments with dataset setup buttons; a star column marks favourite experiments and "Favourites only" filters to them (a favourite may name the genome to open, plus label, note, tags). A file, never the DB: `$EXPLANEAT_FAVOURITES_FILE` or `$EXPLANEAT_HOME/favourites.json`; library `explaneat/analysis/favourites.py`, routes `explaneat/api/routes/favourites.py` (`/api/favourites`), client `api/favourites.ts`, CLI `explaneat favourites list|add|remove`
 - **`GenomeExplorer.tsx`**: Main explorer view with network graph, operations panel, and evidence panel
 - **`NetworkViewer.tsx`**: React Flow-based network graph with annotation coloring and collapse support. "Colour by part" toggle (`?parts=1`, remembered in localStorage): fill = deepest annotation owning the node, rings on entry-only nodes, edges inside a part in its colour, legend tree with hover/click emphasis; logic `components/annotationColours.ts`, test `tests/test_ui/test_annotation_colours_ts.py`
 - **`AnnotationListPanel.tsx`**: annotation tree (collapse, rename); its magnifying-glass button focuses one annotation: the graph shows only its part (own + descendants' nodes, induced edges, `n→`/`→n` boundary stubs, Exit focus/Esc), re-laid out; URL `?focus=<annotation id>`, works read-only and static. Logic `components/annotationFocus.ts`, test `tests/test_ui/test_annotation_focus_ts.py`

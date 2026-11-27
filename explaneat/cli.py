@@ -35,6 +35,62 @@ from .records.cli import records as _records  # noqa: E402
 cli.add_command(_records, name='records')
 
 
+# Favourite experiments (explaneat/analysis/favourites.py; a file, never the DB)
+@cli.group()
+def favourites():
+    """Favourite experiments: the starred rows of the explorer's experiment list."""
+
+
+@favourites.command("list")
+def favourites_list():
+    from .analysis import favourites as fav
+    items = fav.list_favourites()
+    for f in items:
+        click.echo(f"{f['experiment_id']}  {f.get('label') or '-':24s} {','.join(f.get('tags') or []):12s} "
+                   f"{f.get('experiment_name') or ''}  genome {f.get('genome_id') or 'best'}")
+    click.echo(f"{len(items)} favourite(s) in {fav.store_path()}")
+
+
+@favourites.command("add")
+@click.argument("experiment_id", required=False)
+@click.option("--genome", "genome_id", default=None,
+              help="The genome to open (default: the experiment's best). Alone, it also finds the experiment.")
+@click.option("--label", default=None)
+@click.option("--note", default=None)
+@click.option("--tag", "tags", multiple=True, help="Repeatable, e.g. --tag exp1.")
+def favourites_add(experiment_id, genome_id, label, note, tags):
+    """Add or update a favourite. The experiment's name (and, with --genome alone, its id) is read from the
+    database read-only."""
+    import uuid
+    from .analysis import favourites as fav
+    from .db import db
+    from .db.models import Experiment, Genome
+    if not experiment_id and not genome_id:
+        raise click.UsageError("give EXPERIMENT_ID or --genome")
+    db.init_db()
+    with db.session_scope() as s:
+        if not experiment_id:
+            g = s.get(Genome, uuid.UUID(genome_id))
+            if g is None:
+                raise click.ClickException(f"genome {genome_id} not found in {db.database_url}")
+            experiment_id = str(g.population.experiment_id)
+        e = s.get(Experiment, uuid.UUID(experiment_id))
+        if e is None:
+            raise click.ClickException(f"experiment {experiment_id} not found in {db.database_url}")
+        name = e.name
+        s.rollback()
+    f = fav.set_favourite(experiment_id, experiment_name=name, genome_id=genome_id, label=label, note=note,
+                          tags=list(tags) or None)
+    click.echo(f"favourite: {f['experiment_id']} {f.get('label') or ''} ({name})")
+
+
+@favourites.command("remove")
+@click.argument("experiment_id")
+def favourites_remove(experiment_id):
+    from .analysis import favourites as fav
+    click.echo("removed" if fav.remove_favourite(experiment_id) else "not a favourite")
+
+
 @cli.command()
 @click.argument("genome_id")
 @click.argument("input_name")
