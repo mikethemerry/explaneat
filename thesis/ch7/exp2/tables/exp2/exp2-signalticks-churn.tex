@@ -5,45 +5,54 @@
   \scriptsize
   \setlength{\tabcolsep}{3pt}
   \renewcommand{\arraystretch}{1.05}
-  \begin{adjustbox}{max totalheight=0.8\textwidth, max width=\textheight}
-  \begin{tabularx}{\textheight}{@{}>{\raggedright\arraybackslash}X*{10}{c}c@{}}
+  \begin{adjustbox}{max totalheight=0.86\textwidth, max width=\textheight}
+  \begin{minipage}{\textheight}
+  \begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X*{10}{c}cc@{}}
     \toprule
-    & s0 & s1 & s2 & s3 & s4 & s5 & s6 & s7 & s8 & s9 & \makecell{median\\ / $n$} \\
-    \multicolumn{12}{@{}l}{\textit{Model}} \\
-    Test AUC & .895 & \textbf{.904} & .876 & .888 & .883 & .881 & .895 & .900 & .873 & .875 & .886 \\
-    Train AUC & .908 & .910 & .901 & .899 & .898 & .901 & .910 & \textbf{.919} & .905 & .892 & .903 \\
-    Inputs used & 45 & 38 & 49 & 47 & 40 & 44 & 46 & 36 & 47 & 46 & 45.5 \\
-    Hidden nodes & 23 & 27 & 20 & 16 & 13 & 16 & 18 & 14 & 16 & 21 & 17 \\
-    Connections & 89 & 92 & 94 & 77 & 64 & 75 & 84 & 59 & 79 & 85 & 81.5 \\
-    Skip connections & 25 & 31 & 29 & 15 & 12 & 19 & 21 & 15 & 17 & 24 & 20 \\
-    Skippiness & 1.43 & 3.46 & 2.59 & 1.54 & 1.09 & 1.73 & 2.41 & 2.59 & 2.17 & 2.78 & 2.29 \\
-    Density & 0.13 & 0.14 & 0.14 & 0.17 & 0.15 & 0.20 & 0.17 & 0.18 & 0.22 & 0.17 & 0.17 \\
-    Depth & 4 & 9 & 6 & 4 & 3 & 5 & 6 & 6 & 6 & 7 & 6 \\
-    Parts (annotations) & 9 & 7 & 9 & 15 & 11 & 6 & 9 & 9 & 10 & 9 & 9 \\
+    & s0 & s1 & s2 & s3 & s4 & s5 & s6 & s7 & s8 & s9 & \makecell{median (IQR)\\ / $n$} & Size \\
+    \multicolumn{13}{@{}l}{\textit{Model}} \\
+    Test AUC & .895 & \textbf{.904} & .876 & .888 & .883 & .881 & .895 & .900 & .873 & .875 & .886 (.877--.895) &  \\
+    Train AUC & .908 & .910 & .901 & .899 & .898 & .901 & .910 & \textbf{.919} & .905 & .892 & .903 (.899--.909) &  \\
+    Logistic regression (L1), test AUC &  &  &  &  &  &  &  &  &  &  & .825 &  \\
+    EBM, test AUC &  &  &  &  &  &  &  &  &  &  & .926 &  \\
+    Inputs used & 45 & 38 & 49 & 47 & 40 & 44 & 46 & 36 & 47 & 46 & 45.5 (41--46.8) &  \\
+    Hidden nodes & 23 & 27 & 20 & 16 & 13 & 16 & 18 & 14 & 16 & 21 & 17 (16--20.8) &  \\
+    Connections & 89 & 92 & 94 & 77 & 64 & 75 & 84 & 59 & 79 & 85 & 81.5 (75.5--88) &  \\
+    Skip connections & 25 & 31 & 29 & 15 & 12 & 19 & 21 & 15 & 17 & 24 & 20 (15.5--24.8) &  \\
+    Skippiness & 1.43 & 3.46 & 2.59 & 1.54 & 1.09 & 1.73 & 2.41 & 2.59 & 2.17 & 2.78 & 2.29 (1.59--2.59) &  \\
+    Density & 0.13 & 0.14 & 0.14 & 0.17 & 0.15 & 0.20 & 0.17 & 0.18 & 0.22 & 0.17 & 0.17 (0.14--0.18) &  \\
+    Depth & 4 & 9 & 6 & 4 & 3 & 5 & 6 & 6 & 6 & 7 & 6 (4.2--6) &  \\
+    Parts (annotations) & 9 & 7 & 9 & 15 & 11 & 6 & 9 & 9 & 10 & 9 & 9 (9--9.8) &  \\
+    First-order parts (below the whole model) & 8 & 6 & 6 & 4 & 6 & 5 & 6 & 5 & 3 & 8 & 6 (5--6) &  \\
+    Explaining time, agent (min) & 15 & 13 & 23 & 22 & 19 & 17 & 18 & 15 & 15 & 15 & 16 (15--19) &  \\
+    Verification time, author (min) & 8 & 6 & 3 & 1 & 7 & 4 & 5 & 3 & 1 & 2 & 4 (2--6) &  \\
     \midrule
-    \multicolumn{12}{@{}l}{\textit{Linear terms present in every seed, same direction}} \\
-    Service calls, day usage, evening usage, night usage, international plan, voice mail, state & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & 10 \\
+    \multicolumn{13}{@{}l}{\textit{Linear terms present in every seed, same direction}} \\
+    Service calls, day usage, evening usage, night usage, international plan, voice mail, state & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & 10 & 1.55 (1.39--1.64) \\
     \midrule
-    \multicolumn{12}{@{}l}{\textit{Linear terms present in some seeds only, or with a direction that differs}} \\
-    International minutes & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & 9 \\
-    Day calls & \checkmark &  & \checkmark & \checkmark &  & \checkmark &  &  & \checkmark & \checkmark & 6 \\
-    Account length & \checkmark & \checkmark & \checkmark &  & w & \checkmark & w & w & \checkmark &  & 5 \\
-    International calls &  &  &  &  & \checkmark & \checkmark &  & \checkmark & \checkmark &  & 4 \\
+    \multicolumn{13}{@{}l}{\textit{Linear terms present in some seeds only, or with a direction that differs}} \\
+    International minutes & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & 9 & 0.26 (0.17--0.31) \\
+    Day calls & \checkmark &  & \checkmark & \checkmark &  & \checkmark &  &  & \checkmark & \checkmark & 6 & 0.12 (0.11--0.14) \\
+    Account length & \checkmark & \checkmark & \checkmark &  & w & \checkmark & w & w & \checkmark &  & 5 & 0.12 (0.12--0.13) \\
+    International calls &  &  &  &  & \checkmark & \checkmark &  & \checkmark & \checkmark &  & 4 & 0.21 (0.16--0.24) \\
     \midrule
-    \multicolumn{12}{@{}l}{\textit{Non-linear: bends and interactions, most-used first}} \\
-    \textbf{Service-call threshold}: churn flat over the first calls, steep from 4 calls \emph{(usually split across several units)} & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{a} & \checkmark\textsuperscript{a} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{b} & 10 \\
-    \textbf{Heavy-day hinge}: heavy daytime use: churn climbs steeply above about 300 minutes \emph{(usually split across several units)} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{a} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & 10 \\
-    \textbf{Day $+$ evening bill}: the combined bill: evening minutes raise churn more for heavy day users \emph{(usually split across several units)} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & \checkmark\textsuperscript{a} & \checkmark & \checkmark\textsuperscript{a} & \checkmark & 9 \\
-    \textbf{Service calls $\times$ light day use}: the service-call rise is strongest for light daytime users \emph{(usually split across several units)} & \checkmark & \checkmark\textsuperscript{b} & \checkmark & \checkmark & w & \checkmark & \checkmark & \checkmark & \checkmark &  & 8 \\
-    \textbf{Evening bend}: a bend in evening use \emph{(usually split across several units)} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & \checkmark\textsuperscript{a} & \checkmark & w & w & 7 \\
-    \textbf{Heavy day use without voice mail}: heavy daytime use matters mostly without a voice-mail plan \emph{(usually a single hinge)} & \checkmark & \checkmark &  &  &  &  & \checkmark\textsuperscript{a} & \checkmark\textsuperscript{c} &  &  & 4 \\
-    \textbf{Service calls $\times$ voice mail}: service calls read with the voice-mail plan \emph{(usually a single gate that also reads another input)} &  &  &  &  &  &  & \checkmark & \checkmark\textsuperscript{c} &  &  & 2 \\
-    \textbf{International-minutes bend}: a bend in international minutes \emph{(usually split across several units)} &  &  & \checkmark &  &  &  &  &  &  &  & 1 \\
-    \textbf{Day $\times$ night usage}: day and night use read together \emph{(usually split across several units)} &  &  &  &  &  &  &  & \checkmark &  &  & 1 \\
-    \textbf{Evening usage $\times$ service calls}: evening use read with service calls \emph{(usually split across several units)} & w &  & \checkmark & w &  &  &  & w & w &  & 1 \\
+    \multicolumn{13}{@{}l}{\textit{Non-linear: bends and interactions, most-used first}} \\
+    \textbf{Service-call threshold} & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{a} & \checkmark\textsuperscript{a} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{b} & 10 & 0.49 (0.37--0.56) \\
+    \textbf{Heavy-day hinge} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark\textsuperscript{a} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark & 10 & 0.71 (0.55--0.90) \\
+    \textbf{Day $+$ evening bill} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & \checkmark\textsuperscript{a} & \checkmark & \checkmark\textsuperscript{a} & \checkmark & 9 & 0.37 (0.26--0.44) \\
+    \textbf{Service calls $\times$ light day use} & \checkmark & \checkmark\textsuperscript{b} & \checkmark & \checkmark & w & \checkmark & \checkmark & \checkmark & \checkmark &  & 8 & 0.32 (0.21--0.59) \\
+    \textbf{Evening bend} & \checkmark & \checkmark & \checkmark & \checkmark & \checkmark &  & \checkmark\textsuperscript{a} & \checkmark & w & w & 7 & 0.13 (0.12--0.20) \\
+    \textbf{Heavy day use without voice mail} & \checkmark & \checkmark &  &  &  &  & \checkmark\textsuperscript{a} & \checkmark\textsuperscript{c} &  &  & 4 & 0.40 (0.23--0.52) \\
+    \textbf{Service calls $\times$ voice mail} &  &  &  &  &  &  & \checkmark & \checkmark\textsuperscript{c} &  &  & 2 & 0.13 (0.13--0.13) \\
+    \textbf{International-minutes bend} &  &  & \checkmark &  &  &  &  &  &  &  & 1 & 0.12 \\
+    \textbf{Day $\times$ night usage} &  &  &  &  &  &  &  & \checkmark &  &  & 1 & 0.24 \\
+    \textbf{Evening usage $\times$ service calls} & w &  & \checkmark & w &  &  &  & w & w &  & 1 & 0.17 \\
     \bottomrule
   \end{tabularx}
+  \par\smallskip
+  {\raggedright\textit{Keys.} Model rows: median (interquartile range) over the ten seeds; bold AUC: the best seed; --: not recorded. Logistic regression, EBM: one reference fit each on the same split. \checkmark: present (logit contribution SD $\ge$ 0.10), counted in $n$; w: weak (0.03--0.10), not counted; letters: a seed that realises the signal differently from most: \textsuperscript{a}\,a single gate that also reads another input; \textsuperscript{b}\,a single hinge; \textsuperscript{c}\,split across several units. Size: the signal's logit-contribution SD over the seeds that carry it, median (range); for the always-present linear row, the SD of their combined contribution.\par}
+  \end{minipage}
   \end{adjustbox}
-  \caption{Churn: the ten networks (columns), their numbers and the signals each carries. Bold AUC: the best seed. \checkmark: present (logit contribution SD $\ge$ 0.10), counted in $n$; w: weak (0.03--0.10), not counted; letters: a seed that realises the signal differently from most: \textsuperscript{a}\,a single gate that also reads another input; \textsuperscript{b}\,a single hinge; \textsuperscript{c}\,split across several units.}
+  \caption{Churn (5,000 rows; 4,000:1,000 train:test): the ten networks (columns), their numbers and the signals each carries; keys below the table.}
   \label{tab:exp2-signalticks-churn}
 \end{sidewaystable}

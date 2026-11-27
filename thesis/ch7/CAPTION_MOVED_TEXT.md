@@ -1346,3 +1346,14 @@ outside the build (their captions carried results sentences). Values are named b
   the network, not a legal move); `value_o` is stored for completeness. The top rows are almost never filled, so
   their values are extrapolation (drawn pale).
 
+
+## Worked example (churn100-s5), 28 Nov 2026
+
+Floats `thesis/ch7/figures/sections/figures/used/ws-*.tex` (`thesis/ch7/ws_figures.py`), replacing the hand-written
+floats of the worked example in `7-ExplaNEAT.tex`. Removed from the captions, for the body text (**results**; as
+read from the screenshots, not regenerated):
+
+- `ws-shap`: total day charge and service calls dominate; of the three state inputs only New Hampshire registers.
+- `ws-nh-line`: a negligible effect on the part overall.
+- `ws-104-line`: the stepped response comes from the direct path and the path through 4834.
+- `ws-pairs-idcs`: the interaction of total day charge and service calls, $H = 0.47$ (printed in the plot).

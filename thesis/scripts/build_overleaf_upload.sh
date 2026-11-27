@@ -23,6 +23,9 @@ cp "$CH7/exports/ch7-datasets.tex" "$OUT/sections/tables/ch7-datasets.tex"   # s
 # The thesis table style (every generated table calls \thesistablestyle): at the thesis root, next to
 # dissertation.tex and uathesis.cls, because the preamble loads it once: \input{thesis-tablestyle}
 cp "$CH7/../tablestyle/thesis-tablestyle.tex" "$OUT/thesis-tablestyle.tex"
+# Sideways float pages shown turned in PDF viewers (/Rotate): also at the root; the preamble loads it after
+# rotating and pdflscape: \input{thesis-landscape}
+cp "$CH7/../tablestyle/thesis-landscape.tex" "$OUT/thesis-landscape.tex"
 cp "$CH7/exports/ch7-run-config.tex" "$OUT/sections/tables/ch7-run-config.tex"   # sync_ch7_exports.py <- experiments/thesis_run_config
 cp "$CH7"/screenshots/ch7-ws-0[0-8]-*.png "$OUT/figures/ch7-ws/"
 # Chapter 7 figures (thesis/ch7/figlib.py): used = picked for the chapter, appendix = printed in the Experiment 1
@@ -45,5 +48,5 @@ for g in used appendix options; do
   done
 done
 rm -f "$OUT/ch7-overleaf-upload.zip"
-(cd "$OUT" && zip -qr ch7-overleaf-upload.zip thesis-tablestyle.tex sections figures)
+(cd "$OUT" && zip -qr ch7-overleaf-upload.zip thesis-tablestyle.tex thesis-landscape.tex sections figures)
 echo "built $OUT and $OUT/ch7-overleaf-upload.zip"

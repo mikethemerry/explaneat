@@ -123,6 +123,9 @@ All of these files were committed with their scripts in a8512b24.
 | non-linear rows, Heart | `experiments/heart100_audit/family_presence.csv` (per seed and family) and `features.csv` | computed |
 | row descriptions, all three | `experiments/signal_descriptions/describe.py` → `descriptions.json` (claims in `claims.csv`, changes in `rewrites.csv`) | **computed, checked**: each claim tested by code; numbers and counts filled from computed values |
 | metric rows (AUC, structure, parts) | `per_run.study_rows`, the same sources as exp2-runs | computed / extracted / agent-authored (see exp2-runs) |
+| Size column, single signals | the clipped SD of the tick rule over the ticked seeds, median (min--max): `sd_robust` of `experiments/{churn,adult}_signals/matrix.csv`, `sd_contribution` of `experiments/heart100_audit/linear_core.csv`, `sd` of `family_presence.csv` (a Heart row's strongest family in the seed, as its tick); every ticked seed asserted >= 0.10 | computed |
+| Size column, "present in every seed" row | `experiments/signal_size/combined_linear.py` → `combined_linear.csv` (~30 s, explaneat_v4 read-only): per seed the clipped SD of the summed contribution of the row's terms, rebuilt with each analysis's own projection code; asserts every single term's SD equals the stored one (exact); run twice (with and without cache), byte-identical. `signal_ticks.py` asserts its terms equal the row's | computed |
+| caption title rows (total; train:test), reference rows (better of L1/L2 logistic regression, EBM; test AUC) | `experiments/benchmarks/benchmarks.csv` (experiment "1,2"), row counts asserted equal to the runs CSVs; split ids of the runs (explaneat_v4 `experiments.split_id`) match `results/data_manifest.json` (Heart-100 runs on the Heart split 165cebbd) | computed |
 | `experiments/churn_signals/*.csv`, `cache/*` | `catalogue.py` (~3 min, explaneat_v4) | extracted (DB, read-only) |
 | `experiments/adult_signals/*.csv`, `cache/*` | `catalogue.py --refresh` (~5 min, explaneat_v4) | extracted (DB, read-only) |
 | `experiments/heart100_audit/{features,linear_core,family_presence,networks,recurrence}.csv` | `audit.py` (~5 min, explaneat_v4), then `summarise.py` | extracted (DB, read-only). Reads committed `cache/heart40.*` ← `heart40_signals.py` (explaneat_dev, not rerun; feeds only the "recurrence" notes) |
@@ -214,6 +217,11 @@ The following is **curated (judgment)**: chosen by an agent or by Mike and typed
 ## Screenshots (`thesis/ch7/screenshots/ch7-ws-0[0-8]-*.png`)
 
 These are images of the explorer UI. They carry no generated numbers, and nothing regenerates them.
+
+The ExplaNEAT figures `ui-experiment-setup`, `ui-annotate-subgraph`, `ui-explore-part` (26 Nov 2026) are
+`thesis/ch7/screenshots/ch7-ui-detail{0,1,2}-panels.png`, made by `thesis/ch7/screenshots/capture_ui_details.mjs`
+(Playwright, against an explorer on explaneat_v4 with every API write aborted; the panel frames are drawn in the
+page) and placed with their floats by `thesis/ch7/ui_figures.py`. Images of the UI: no generated numbers.
 
 ---
 
