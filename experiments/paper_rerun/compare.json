@@ -1,0 +1,4105 @@
+{
+ "adult-paper-v4": {
+  "agent": {
+   "annotations": [
+    {
+     "canonical_name": "capital_gain_encoder",
+     "entry_nodes": [
+      "-63_b",
+      "-63_c",
+      "-94",
+      "-89"
+     ],
+     "exit_nodes": [
+      "2129"
+     ],
+     "hidden_base": [
+      "2129",
+      "3446",
+      "4739"
+     ],
+     "hypothesis": "Capital-gain detector. The chain 3446, 4739, 2129 reads capital gains (two copies of the input) and two country flags, and its exit 2129 is a switch that stays off for people without capital gains: it is on for 2877 training people, and none of the 35,788 people with no gain have it on (count 0). Self-probe (the typical person: aged 37 years, married, male, a high-school graduate born in the United States, working 40 hours a week): 2129 is 0.00 at 2400 US dollars of capital gains and switches on at 2500 US dollars (0.013), then grows with the gain (1.27 at 10000 US dollars). The switch by itself does not yet move the prediction: the predicted chance of a low income stays at 68% up to 3200 US dollars and first falls at 3300 US dollars (0.671), when the readout unit 655 of the capital-gain module also switches on. Birth in Scotland holds the switch off: for the typical person set to Scotland, 2129 is 0.00 even at 99999 US dollars (it matters for 1 Scottish-born training person with a gain); birth in China delays it: set to China, 2129 is still 0.00 at 7000 US dollars (7 China-born training people with a gain). These country effects are fitted to a handful of rows. Switching the detector off (2129 fixed at 0) changes 2538 training predictions and lowers training AUC from 0.9085 to 0.9022.",
+     "id": "ann_117",
+     "input_base": [
+      "-63",
+      "-89",
+      "-94"
+     ],
+     "kind": "leaf",
+     "name": "capital_gain_encoder",
+     "parent": "capital_gain_module",
+     "subgraph_nodes": [
+      "-63_b",
+      "-63_c",
+      "-94",
+      "-89",
+      "3446",
+      "4739",
+      "2129"
+     ]
+    },
+    {
+     "canonical_name": "always_on_category_units",
+     "entry_nodes": [
+      "-84",
+      "-32_b",
+      "-77_b",
+      "-92_b"
+     ],
+     "exit_nodes": [
+      "354",
+      "4092",
+      "10528",
+      "10902"
+     ],
+     "hidden_base": [
+      "10528",
+      "10902",
+      "354",
+      "4092"
+     ],
+     "hypothesis": "Four single-category units (354 Laos, 4092 married with spouse absent, 10528 India, 10902 Portugal), each with a positive bias, so each is active on 39,073, 39,073, 39,073 and 39,073 of the 39,073 training rows and is a straight line in its category indicator; each acts as an extra weight for its category, added to that category's direct edge where there is one. Self-probe on the typical person (whole model): set to Laos, the predicted chance of a low income goes from 68% to 1.0000 and this part's contribution from -0.003 to 9.55 on the logit scale, a shift fitted to 17 Laos-born training people (observed rate 94%, model mean 1.0000). Set to India, the unit gives -0.83 while India's direct edge moves the direct terms from -1.62 to -0.72: the two nearly cancel and the chance is 70% (119 India-born training people). Set to Portugal, the unit gives -1.19 and the chance falls to 45% (49 Portugal-born training people). Married with spouse absent (instead of married to a civilian spouse): the part's contribution is 0.20 and the chance 95% against 68%, most of the change coming from the direct marital-status edges (-1.62 to 0.41). Switching the four units off (fixed at their means) leaves training AUC at 0.9085 (with them 0.9085) and flips 43 predictions: they adjust small groups, not the overall ranking.",
+     "id": "ann_118",
+     "input_base": [
+      "-32",
+      "-77",
+      "-84",
+      "-92"
+     ],
+     "kind": "leaf",
+     "name": "always_on_category_units",
+     "parent": "income_model_root",
+     "subgraph_nodes": [
+      "-84",
+      "-32_b",
+      "-77_b",
+      "-92_b",
+      "354",
+      "4092",
+      "10528",
+      "10902"
+     ]
+    },
+    {
+     "canonical_name": "rare_category_hinges",
+     "entry_nodes": [
+      "-43_b",
+      "-67",
+      "-91_b"
+     ],
+     "exit_nodes": [
+      "10591",
+      "3188"
+     ],
+     "hidden_base": [
+      "10591",
+      "3188"
+     ],
+     "hypothesis": "Two hinges, each firing for one rare category. Unit 10591 is on for 12 training people, as many as there are armed-forces workers (12), and on for 0 people outside the armed forces. Self-probe: for the typical person set to armed forces, 10591 is 55.1 and this part adds -0.37 to the logit; the predicted chance of a low income is 72%. Unit 3188 is on for 70 training people, as many as the Poland-born (70), and on for 0 people born elsewhere. Self-probe: for the typical person set to Poland it adds 1.89, which Poland's direct edge mostly offsets (direct terms -1.62 to -3.30), so the chance moves from 68% to 72%. The Cambodia flag on 3188 pushes it further below its threshold, so it has no effect on the prediction here: set to Cambodia, 3188 is 0.0 and the chance is 68%, as for the US-born (19 Cambodia-born training people). Both are fitted to small groups. Switching both off changes 82 training predictions and moves training AUC from 0.9085 to 0.9083.",
+     "id": "ann_119",
+     "input_base": [
+      "-43",
+      "-67",
+      "-91"
+     ],
+     "kind": "leaf",
+     "name": "rare_category_hinges",
+     "parent": "income_model_root",
+     "subgraph_nodes": [
+      "-43_b",
+      "-67",
+      "-91_b",
+      "10591",
+      "3188"
+     ]
+    },
+    {
+     "canonical_name": "dead_protective_service_unit",
+     "entry_nodes": [
+      "-39_b"
+     ],
+     "exit_nodes": [
+      "5692"
+     ],
+     "hidden_base": [
+      "5692"
+     ],
+     "hypothesis": "A unit on the protective-service flag (5692) with a negative bias and a negative weight on the flag, so it does not switch on: it is active on 0 training rows. Self-probe: for the typical person at each occupation in turn, 5692 stays off (for protective service itself 0.0, predicted chance 68%). Switching it off changes 0 training predictions; the 777 protective-service workers are handled by their direct edge (-0.073 per sd). This is a dead unit: described, with no behaviour to explain.",
+     "id": "ann_120",
+     "input_base": [
+      "-39"
+     ],
+     "kind": "leaf",
+     "name": "dead_protective_service_unit",
+     "parent": "income_model_root",
+     "subgraph_nodes": [
+      "-39_b",
+      "5692"
+     ]
+    },
+    {
+     "canonical_name": "direct_terms",
+     "entry_nodes": [
+      "-1",
+      "-2",
+      "-5",
+      "-6",
+      "-8",
+      "-10",
+      "-17",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97",
+      "-100",
+      "-103",
+      "-105",
+      "-73_a",
+      "-82_a",
+      "-77_a",
+      "-43_a",
+      "-92_a",
+      "-39_a",
+      "-32_a",
+      "-91_a"
+     ],
+     "exit_nodes": [
+      "identity_0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Direct terms: a logistic-regression-like sum of the inputs' own edges into the output, the main part of the model. Edge weights (per sd of the z-scored input; positive raises the predicted chance of a low income): married to a civilian spouse -1.15, education level -0.80, work class missing 0.66 and occupation missing -0.50 (the 2222 people with both flags are 2222 of the 2231 with occupation missing, so the two edges partly offset), not in a family -0.43, age -0.35, hours per week -0.35, wife -0.35, male -0.33, capital losses -0.26, never married 0.24. Self-probe on the typical person (whole model): more education lowers the predicted chance at each step, from 96% at 1 on the 1-16 scale to 19% at 16 on the 1-16 scale; older age lowers it (77% at 20 years, 47% at 70 years); longer hours lower it (79% at 20 hours, 55% at 60 hours). Rare categories get very large shifts in real units because their z-scores are large: the never-worked flag (0.21 per sd) gives its 9 training people a mean predicted chance of 1.0000 (observed 100%), fitted to those rows. Switching the direct terms off (to their mean) lowers training AUC from 0.9085 to 0.5973.",
+     "id": "ann_121",
+     "input_base": [
+      "-1",
+      "-10",
+      "-100",
+      "-103",
+      "-105",
+      "-17",
+      "-2",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-32",
+      "-33",
+      "-36",
+      "-38",
+      "-39",
+      "-40",
+      "-41",
+      "-43",
+      "-45",
+      "-46",
+      "-49",
+      "-5",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-6",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-73",
+      "-77",
+      "-78",
+      "-8",
+      "-80",
+      "-82",
+      "-83",
+      "-85",
+      "-88",
+      "-91",
+      "-92",
+      "-93",
+      "-97"
+     ],
+     "kind": "leaf",
+     "name": "direct_terms",
+     "parent": "income_model_root",
+     "subgraph_nodes": [
+      "-1",
+      "-2",
+      "-5",
+      "-6",
+      "-8",
+      "-10",
+      "-17",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97",
+      "-100",
+      "-103",
+      "-105",
+      "-73_a",
+      "-82_a",
+      "-77_a",
+      "-43_a",
+      "-92_a",
+      "-39_a",
+      "-32_a",
+      "-91_a",
+      "identity_0"
+     ]
+    },
+    {
+     "canonical_name": "capital_gain_module",
+     "entry_nodes": [
+      "-63_b",
+      "-63_c",
+      "-94",
+      "-89",
+      "-63_a",
+      "-81",
+      "-73_b",
+      "-82_b"
+     ],
+     "exit_nodes": [
+      "655",
+      "313",
+      "5102",
+      "6421"
+     ],
+     "hidden_base": [
+      "313",
+      "5102",
+      "6421",
+      "655"
+     ],
+     "hypothesis": "Capital-gain module: the detector (child) plus a readout. The readout unit 655 takes the detector's switch 2129 and capital gains again (plus flags for Italy, the Netherlands and Jamaica); 6421 is a second hinge on 655 and 2129; 313 and 5102 are active on 39,073 and 39,073 of the 39,073 training rows and follow 655. Their output edges are -0.95 (655), -1.38 (5102) and -0.98 (6421), which lower the score as the gain grows, and 0.63 (313), a smaller push the other way. Behaviour: a large capital gain sharply lowers the predicted chance of a low income. Self-probe on the typical person (whole model): 68% with no gain, still 68% at 3000 US dollars, 60% at 4000 US dollars, 42% at 5000 US dollars and 0.011 at 10000 US dollars. In the data, the 3285 training people with any capital gain get a mean predicted chance of 37% (observed 39%), against 79% (observed 79%) for the 35,788 without; 746 of the people with a gain have 655 off (their mean predicted chance 82%). Birth in Italy removes the 655 path: for the typical person set to Italy, 655 is 0.00 at 20000 US dollars and the chance falls only to 22%, through 6421 (fitted to 7 Italy-born training people with a gain). The Netherlands flag has 0 training rows, so its large weight is untested by the data. Switching the module off (its exits fixed at their training means) lowers training AUC from 0.9085 to 0.8882 and flips 1515 predictions.",
+     "id": "ann_122",
+     "input_base": [
+      "-63",
+      "-73",
+      "-81",
+      "-82",
+      "-89",
+      "-94"
+     ],
+     "kind": "composition",
+     "name": "capital_gain_module",
+     "parent": "income_model_root",
+     "subgraph_nodes": [
+      "-63_a",
+      "-81",
+      "-73_b",
+      "-82_b",
+      "655",
+      "313",
+      "5102",
+      "6421"
+     ]
+    },
+    {
+     "canonical_name": "income_model_root",
+     "entry_nodes": [
+      "-63_b",
+      "-63_c",
+      "-94",
+      "-89",
+      "-84",
+      "-32_b",
+      "-77_b",
+      "-92_b",
+      "-43_b",
+      "-67",
+      "-91_b",
+      "-39_b",
+      "-1",
+      "-2",
+      "-5",
+      "-6",
+      "-8",
+      "-10",
+      "-17",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97",
+      "-100",
+      "-103",
+      "-105",
+      "-73_a",
+      "-82_a",
+      "-77_a",
+      "-43_a",
+      "-92_a",
+      "-39_a",
+      "-32_a",
+      "-91_a",
+      "-63_a",
+      "-81",
+      "-73_b",
+      "-82_b",
+      "-3",
+      "-4",
+      "-7",
+      "-9",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99",
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Whole model. The output applies the logistic function to the sum, on the logit scale, of its five children: the direct terms, the capital-gain module, the always-active category units, the rare-category hinges and the dead protective-service unit. The predicted chance is of a low income (the positive class). Self-probe (the parts add on the logit scale): for the typical person, a capital gain of 10000 US dollars gives the capital-gain module a contribution of -5.03 when married and -5.03 when never married, while marital status moves the direct terms from -1.62 to 1.18; on the probability scale the gain takes the married person from 68% to 1% and the never-married person from 97% to 16%. On the training split the model's AUC is 0.9085 and its mean predicted chance 76% against an observed rate of 76% over 39,073 people. Ablation ranks the parts: without the direct terms training AUC is 0.5973, without the capital-gain module 0.8882, without the capital-gain detector alone 0.9022, without the rare-category hinges 0.9083 and without the always-active units 0.9085.",
+     "id": "ann_123",
+     "input_base": [
+      "-1",
+      "-10",
+      "-100",
+      "-101",
+      "-102",
+      "-103",
+      "-104",
+      "-105",
+      "-106",
+      "-107",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-18",
+      "-19",
+      "-2",
+      "-20",
+      "-21",
+      "-22",
+      "-23",
+      "-24",
+      "-25",
+      "-26",
+      "-27",
+      "-28",
+      "-29",
+      "-3",
+      "-30",
+      "-31",
+      "-32",
+      "-33",
+      "-34",
+      "-35",
+      "-36",
+      "-37",
+      "-38",
+      "-39",
+      "-4",
+      "-40",
+      "-41",
+      "-42",
+      "-43",
+      "-44",
+      "-45",
+      "-46",
+      "-47",
+      "-48",
+      "-49",
+      "-5",
+      "-50",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-55",
+      "-56",
+      "-57",
+      "-58",
+      "-59",
+      "-6",
+      "-60",
+      "-61",
+      "-62",
+      "-63",
+      "-64",
+      "-65",
+      "-66",
+      "-67",
+      "-68",
+      "-69",
+      "-7",
+      "-70",
+      "-71",
+      "-72",
+      "-73",
+      "-74",
+      "-75",
+      "-76",
+      "-77",
+      "-78",
+      "-79",
+      "-8",
+      "-80",
+      "-81",
+      "-82",
+      "-83",
+      "-84",
+      "-85",
+      "-86",
+      "-87",
+      "-88",
+      "-89",
+      "-9",
+      "-90",
+      "-91",
+      "-92",
+      "-93",
+      "-94",
+      "-95",
+      "-96",
+      "-97",
+      "-98",
+      "-99"
+     ],
+     "kind": "composition",
+     "name": "income_model_root",
+     "parent": null,
+     "subgraph_nodes": [
+      "0",
+      "-3",
+      "-4",
+      "-7",
+      "-9",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99",
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.02394635582545135,
+   "compositional_coverage": 1.0,
+   "explanation_id": "ca5b9681-491e-492d-a99e-abd8f1465aed",
+   "function_preservation_max_abs_err": 6.661338147750939e-16,
+   "genome_id": "e4848370-f552-4300-8000-6362dcffaede",
+   "hidden_units": [
+    "10528",
+    "10591",
+    "10902",
+    "2129",
+    "313",
+    "3188",
+    "3446",
+    "354",
+    "4092",
+    "4739",
+    "5102",
+    "5692",
+    "6421",
+    "655"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 2,
+   "n_consolidate": 0,
+   "n_identity": 1,
+   "n_leaf": 5,
+   "n_operations": 124,
+   "n_rename": 107,
+   "n_splits": 9,
+   "structural_coverage": 1.0,
+   "train_rows": 39073
+  },
+  "agent_source": "explaneat_v4",
+  "hand": {
+   "annotations": [
+    {
+     "canonical_name": "capital_gain_core",
+     "entry_nodes": [
+      "-63",
+      "-73",
+      "-81",
+      "-82",
+      "-89",
+      "-94"
+     ],
+     "exit_nodes": [
+      "655",
+      "313",
+      "5102",
+      "6421",
+      "idn_o73",
+      "idn_o82"
+     ],
+     "hidden_base": [
+      "2129",
+      "313",
+      "3446",
+      "4739",
+      "5102",
+      "6421",
+      "655"
+     ],
+     "hypothesis": "Rectified multi-stage pipeline transforming capital-gain (-63). Capital-gain fans through a depth-3 ReLU cascade (3446->4739->2129 plus direct) converging on hub 655, read out to the output via four opposing-sign weights (655/313 vs 5102/6421). Over the observed range of capital-gain the seven neurons collapse to a SINGLE-KNOT threshold - flat for the ~90% with zero capital-gain, one knot, then a linear ramp - i.e. functionally a single ReLU (see Figure: capgain transfer curve, constant slope after one knot across the full data range). The cascade's earlier inner knots (z~-0.42, z~-0.03) fall below the data floor or are masked by the output unit's clipping, and the four readouts all bend at the same threshold, so they set slope and offset but add NO further knots. The depth-3 structure therefore exceeds the single threshold it produces over the data - excess structure, the same phenomenon as the fused native-country terms below. (Claim bounded to the observed data range; depth may act on out-of-range capital-gain.) Also absorbs native-country one-hots -73/-81/-82/-89/-94, which carry large weights but are shown inert by ablation (test AUC 0.9055->0.9054 on the full split; memorisation on tiny support).",
+     "id": "ann_8",
+     "input_base": [
+      "-63",
+      "-73",
+      "-81",
+      "-82",
+      "-89",
+      "-94"
+     ],
+     "kind": "leaf",
+     "name": "capital_gain_core",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-63",
+      "-73",
+      "-81",
+      "-82",
+      "-89",
+      "-94",
+      "idn_o73",
+      "idn_o82",
+      "3446",
+      "4739",
+      "2129",
+      "655",
+      "313",
+      "5102",
+      "6421"
+     ]
+    },
+    {
+     "canonical_name": "bump_marital_status_3",
+     "entry_nodes": [
+      "-32"
+     ],
+     "exit_nodes": [
+      "4092",
+      "idn_o32"
+     ],
+     "hidden_base": [
+      "4092"
+     ],
+     "hypothesis": "marital-status:3 contributes both a small direct linear term (via idn_o32) and a rectified gate (4092), together a category-specific offset to the output.",
+     "id": "ann_9",
+     "input_base": [
+      "-32"
+     ],
+     "kind": "leaf",
+     "name": "bump_marital_status_3",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-32",
+      "4092",
+      "idn_o32"
+     ]
+    },
+    {
+     "canonical_name": "bump_occupation_11",
+     "entry_nodes": [
+      "-39"
+     ],
+     "exit_nodes": [
+      "5692",
+      "idn_o39"
+     ],
+     "hidden_base": [
+      "5692"
+     ],
+     "hypothesis": "occupation:11 contributes a direct linear term (idn_o39) plus a rectified gate (5692); a category-specific offset.",
+     "id": "ann_10",
+     "input_base": [
+      "-39"
+     ],
+     "kind": "leaf",
+     "name": "bump_occupation_11",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-39",
+      "5692",
+      "idn_o39"
+     ]
+    },
+    {
+     "canonical_name": "bump_native_country_11_33",
+     "entry_nodes": [
+      "-67",
+      "-91"
+     ],
+     "exit_nodes": [
+      "3188",
+      "idn_o91"
+     ],
+     "hidden_base": [
+      "3188"
+     ],
+     "hypothesis": "A rectified gate (3188) combining native-country:11 (-67, strong negative weight) and native-country:33 (-91), plus -91's direct linear term (idn_o91); a country-specific offset.",
+     "id": "ann_11",
+     "input_base": [
+      "-67",
+      "-91"
+     ],
+     "kind": "leaf",
+     "name": "bump_native_country_11_33",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-67",
+      "-91",
+      "3188",
+      "idn_o91"
+     ]
+    },
+    {
+     "canonical_name": "bump_native_country_20",
+     "entry_nodes": [
+      "-77"
+     ],
+     "exit_nodes": [
+      "10528",
+      "idn_o77"
+     ],
+     "hidden_base": [
+      "10528"
+     ],
+     "hypothesis": "native-country:20 contributes a direct linear term (idn_o77) plus a rectified gate (10528); a country-specific offset.",
+     "id": "ann_12",
+     "input_base": [
+      "-77"
+     ],
+     "kind": "leaf",
+     "name": "bump_native_country_20",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-77",
+      "10528",
+      "idn_o77"
+     ]
+    },
+    {
+     "canonical_name": "bump_occupation_2",
+     "entry_nodes": [
+      "-43"
+     ],
+     "exit_nodes": [
+      "10591",
+      "idn_o43"
+     ],
+     "hidden_base": [
+      "10591"
+     ],
+     "hypothesis": "occupation:2 contributes a near-zero direct term (idn_o43) plus a rectified gate (10591, large negative bias so rarely active); a mostly-inactive category offset.",
+     "id": "ann_13",
+     "input_base": [
+      "-43"
+     ],
+     "kind": "leaf",
+     "name": "bump_occupation_2",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-43",
+      "10591",
+      "idn_o43"
+     ]
+    },
+    {
+     "canonical_name": "bump_native_country_34",
+     "entry_nodes": [
+      "-92"
+     ],
+     "exit_nodes": [
+      "10902",
+      "idn_o92"
+     ],
+     "hidden_base": [
+      "10902"
+     ],
+     "hypothesis": "native-country:34 contributes a direct linear term (idn_o92) plus a rectified gate (10902); a country-specific offset.",
+     "id": "ann_14",
+     "input_base": [
+      "-92"
+     ],
+     "kind": "leaf",
+     "name": "bump_native_country_34",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-92",
+      "10902",
+      "idn_o92"
+     ]
+    },
+    {
+     "canonical_name": "bump_native_country_26",
+     "entry_nodes": [
+      "-84"
+     ],
+     "exit_nodes": [
+      "354"
+     ],
+     "hidden_base": [
+      "354"
+     ],
+     "hypothesis": "native-country:26 (-84) passes through a single ReLU gate (354, large positive bias so almost always active) to the output; effectively a near-linear category offset.",
+     "id": "ann_15",
+     "input_base": [
+      "-84"
+     ],
+     "kind": "leaf",
+     "name": "bump_native_country_26",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-84",
+      "354"
+     ]
+    },
+    {
+     "canonical_name": "linear_backbone",
+     "entry_nodes": [
+      "-1",
+      "-2",
+      "-5",
+      "-6",
+      "-8",
+      "-10",
+      "-17",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97",
+      "-100",
+      "-103",
+      "-105"
+     ],
+     "exit_nodes": [
+      "lin_agg"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Sparse linear backbone: 40 features each contribute a single weighted term summed at lin_agg. Dominant terms marital-status:2 (-31, -1.15), education-num (-28, -0.80), workclass:0 (-2, +0.66), relationship:1 (-52, -0.43), hours-per-week (-65, -0.35), sex (-62, -0.33). Carries most of the model's predictive mass (top SHAP).",
+     "id": "ann_17",
+     "input_base": [
+      "-1",
+      "-10",
+      "-100",
+      "-103",
+      "-105",
+      "-17",
+      "-2",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-5",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-6",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-8",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97"
+     ],
+     "kind": "leaf",
+     "name": "linear_backbone",
+     "parent": "full_model",
+     "subgraph_nodes": [
+      "-1",
+      "-2",
+      "-5",
+      "-6",
+      "-8",
+      "-10",
+      "-17",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97",
+      "-100",
+      "-103",
+      "-105",
+      "lin_agg"
+     ]
+    },
+    {
+     "canonical_name": "unused_inputs",
+     "entry_nodes": [
+      "-3",
+      "-4",
+      "-7",
+      "-9",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99",
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107"
+     ],
+     "exit_nodes": [
+      "-3",
+      "-4",
+      "-7",
+      "-9",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99",
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The 53 input features the evolved network never connected. No edges; contribute nothing. Implicit feature selection by omission.",
+     "id": "ann_18",
+     "input_base": [
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-3",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-4",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-7",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-9",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99"
+     ],
+     "kind": "leaf",
+     "name": "unused_inputs",
+     "parent": null,
+     "subgraph_nodes": [
+      "-3",
+      "-4",
+      "-7",
+      "-9",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-18",
+      "-19",
+      "-20",
+      "-22",
+      "-23",
+      "-26",
+      "-27",
+      "-29",
+      "-30",
+      "-34",
+      "-35",
+      "-37",
+      "-42",
+      "-44",
+      "-47",
+      "-48",
+      "-50",
+      "-53",
+      "-54",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-66",
+      "-70",
+      "-71",
+      "-72",
+      "-74",
+      "-75",
+      "-76",
+      "-79",
+      "-86",
+      "-87",
+      "-90",
+      "-95",
+      "-96",
+      "-98",
+      "-99",
+      "-101",
+      "-102",
+      "-104",
+      "-106",
+      "-107"
+     ]
+    },
+    {
+     "canonical_name": "full_model",
+     "entry_nodes": [
+      "655",
+      "313",
+      "5102",
+      "6421",
+      "idn_o73",
+      "idn_o82",
+      "4092",
+      "idn_o32",
+      "5692",
+      "idn_o39",
+      "3188",
+      "idn_o91",
+      "10528",
+      "idn_o77",
+      "10591",
+      "idn_o43",
+      "10902",
+      "idn_o92",
+      "354",
+      "lin_agg"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Root: output = ReLU(0.527 + linear_backbone(lin_agg) + capital_gain_core readouts(655,313,5102,6421) + 7 category bumps). Additive combination of one linear part and several rectified parts. Top-level composition covering the whole genome.",
+     "id": "ann_19",
+     "input_base": [],
+     "kind": "composition",
+     "name": "full_model",
+     "parent": null,
+     "subgraph_nodes": [
+      "0"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.027969556381979288,
+   "compositional_coverage": 1.0,
+   "explanation_id": "7e3761fe-ba64-4bbd-8d36-ca75213b968a",
+   "function_preservation_max_abs_err": 6.661338147750939e-16,
+   "genome_id": "4bc8fa07-bbf5-48e4-96a8-77be8b577ba3",
+   "hidden_units": [
+    "10528",
+    "10591",
+    "10902",
+    "2129",
+    "313",
+    "3188",
+    "3446",
+    "354",
+    "4092",
+    "4739",
+    "5102",
+    "5692",
+    "6421",
+    "655"
+   ],
+   "hierarchy_complete": false,
+   "n_composition": 1,
+   "n_consolidate": 0,
+   "n_identity": 9,
+   "n_leaf": 10,
+   "n_operations": 127,
+   "n_rename": 107,
+   "n_splits": 0,
+   "structural_coverage": 1.0,
+   "train_rows": 39073
+  },
+  "hand_source": "explaneat_dev",
+  "matching": {
+   "agent_only": [],
+   "hand_only": [
+    {
+     "held_by": [
+      {
+       "kind": "composition",
+       "name": "income_model_root",
+       "shared": [
+        "-101",
+        "-102",
+        "-104",
+        "-106",
+        "-107",
+        "-11",
+        "-12",
+        "-13",
+        "-14",
+        "-15",
+        "-16",
+        "-18",
+        "-19",
+        "-20",
+        "-22",
+        "-23",
+        "-26",
+        "-27",
+        "-29",
+        "-3",
+        "-30",
+        "-34",
+        "-35",
+        "-37",
+        "-4",
+        "-42",
+        "-44",
+        "-47",
+        "-48",
+        "-50",
+        "-53",
+        "-54",
+        "-57",
+        "-58",
+        "-60",
+        "-61",
+        "-66",
+        "-7",
+        "-70",
+        "-71",
+        "-72",
+        "-74",
+        "-75",
+        "-76",
+        "-79",
+        "-86",
+        "-87",
+        "-9",
+        "-90",
+        "-95",
+        "-96",
+        "-98",
+        "-99"
+       ]
+      }
+     ],
+     "name": "unused_inputs"
+    }
+   ],
+   "pairs": [
+    {
+     "agent": "capital_gain_encoder",
+     "agent_only": [],
+     "hand": "capital_gain_core",
+     "hand_only": [
+      "313",
+      "5102",
+      "6421",
+      "655"
+     ],
+     "jaccard": 0.4286,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "2129",
+      "3446",
+      "4739"
+     ]
+    },
+    {
+     "agent": "always_on_category_units",
+     "agent_only": [
+      "10528",
+      "10902",
+      "354"
+     ],
+     "hand": "bump_marital_status_3",
+     "hand_only": [],
+     "jaccard": 0.25,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "4092"
+     ]
+    },
+    {
+     "agent": "dead_protective_service_unit",
+     "agent_only": [],
+     "hand": "bump_occupation_11",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "5692"
+     ]
+    },
+    {
+     "agent": "rare_category_hinges",
+     "agent_only": [
+      "10591"
+     ],
+     "hand": "bump_native_country_11_33",
+     "hand_only": [],
+     "jaccard": 0.5,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "3188"
+     ]
+    },
+    {
+     "agent": "always_on_category_units",
+     "agent_only": [
+      "10902",
+      "354",
+      "4092"
+     ],
+     "hand": "bump_native_country_20",
+     "hand_only": [],
+     "jaccard": 0.25,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "10528"
+     ]
+    },
+    {
+     "agent": "rare_category_hinges",
+     "agent_only": [
+      "3188"
+     ],
+     "hand": "bump_occupation_2",
+     "hand_only": [],
+     "jaccard": 0.5,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "10591"
+     ]
+    },
+    {
+     "agent": "always_on_category_units",
+     "agent_only": [
+      "10528",
+      "354",
+      "4092"
+     ],
+     "hand": "bump_native_country_34",
+     "hand_only": [],
+     "jaccard": 0.25,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "10902"
+     ]
+    },
+    {
+     "agent": "always_on_category_units",
+     "agent_only": [
+      "10528",
+      "10902",
+      "4092"
+     ],
+     "hand": "bump_native_country_26",
+     "hand_only": [],
+     "jaccard": 0.25,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "354"
+     ]
+    },
+    {
+     "agent": "direct_terms",
+     "agent_only": [
+      "-32",
+      "-39",
+      "-43",
+      "-73",
+      "-77",
+      "-82",
+      "-91",
+      "-92"
+     ],
+     "hand": "linear_backbone",
+     "hand_only": [],
+     "jaccard": 0.8333,
+     "on": "inputs",
+     "relation": "overlap",
+     "shared": [
+      "-1",
+      "-10",
+      "-100",
+      "-103",
+      "-105",
+      "-17",
+      "-2",
+      "-21",
+      "-24",
+      "-25",
+      "-28",
+      "-31",
+      "-33",
+      "-36",
+      "-38",
+      "-40",
+      "-41",
+      "-45",
+      "-46",
+      "-49",
+      "-5",
+      "-51",
+      "-52",
+      "-55",
+      "-56",
+      "-59",
+      "-6",
+      "-62",
+      "-64",
+      "-65",
+      "-68",
+      "-69",
+      "-78",
+      "-8",
+      "-80",
+      "-83",
+      "-85",
+      "-88",
+      "-93",
+      "-97"
+     ]
+    }
+   ]
+  }
+ },
+ "churn-case-v4": {
+  "agent": {
+   "annotations": [
+    {
+     "canonical_name": "service_calls_low_usage",
+     "entry_nodes": [
+      "-71_a",
+      "-71_c",
+      "-71_d",
+      "-59_b"
+     ],
+     "exit_nodes": [
+      "1792"
+     ],
+     "hidden_base": [
+      "13380",
+      "1792",
+      "3344",
+      "6516",
+      "7783",
+      "8625",
+      "8965"
+     ],
+     "hypothesis": "Detects the dissatisfied light user: a customer who has called customer service several times while using few daytime minutes. It switches on when calls are high relative to daytime minutes, and each extra call raises the daytime-minute cut-off below which it switches on. With the other inputs at the typical case (state set to Alabama), its exit is 0.59 at 2 calls and 50 daytime minutes but 0.00 at 75; at 3 calls it is 0.23 at 125 minutes and 0.00 at 150; at 4 calls 0.53 at 200 and 0.00 at 225; at 5 calls 0.27 at 225 and 0.00 at 250. Below the cut-off it grows as daytime minutes fall (at 4 calls it is 6.06 at 0 minutes). It is not monotone in calls: at 100 daytime minutes it peaks at 5 calls (3.72) and falls back to 2.65 at 9 calls, because a deeper unit (13380) subtracts at very high call counts. In the whole model, at 100 daytime minutes with the matching day charge, predicted churn goes from 6% at 3 calls to 98% at 4 calls. In the training data it is on for 351 customers, whose churn rate is 41.0% against 11.6% for the rest; 240 of them are among the 318 customers with 4 or more calls. It also switches on for a small regime of 21 customers with at most 2 calls, 16 of them with daytime minutes under 60, of whom 0 churned; there its effect is cancelled by their low day charge (mean predicted churn 3%). Switching the part off lowers the training AUC from 0.908 to 0.813.",
+     "id": "ann_78",
+     "input_base": [
+      "-59",
+      "-71"
+     ],
+     "kind": "leaf",
+     "name": "service_calls_low_usage",
+     "parent": "day_charge_with_service_calls",
+     "subgraph_nodes": [
+      "-59_b",
+      "-71_a",
+      "-71_c",
+      "-71_d",
+      "13380",
+      "1792",
+      "3344",
+      "6516",
+      "7783",
+      "8625",
+      "8965"
+     ]
+    },
+    {
+     "canonical_name": "service_calls_hinge",
+     "entry_nodes": [
+      "-71_b"
+     ],
+     "exit_nodes": [
+      "5276"
+     ],
+     "hidden_base": [
+      "5276"
+     ],
+     "hypothesis": "Adds churn risk for customers with many customer service calls, whatever their usage, growing with each further call. It is on for all 318 training customers with 4 or more calls (share 100%; 0 of them have it off) and for none with 3 or fewer (0 such customers have it on). Its unit reaches the output with weight 1.51; its value is 0.00 at 3 calls, 0.07 at 4 and 1.21 at 9. Through this part, the mean addition to the score over the 318 customers it acts on is 0.30 on the logit scale; they churn at 50.0% against 11.1% for the rest. Self-probe at 250 daytime minutes with the matching charge, where the light-user part stays shut (its exit is 0.00 even at 9 calls): whole-model predicted churn is 21% at 3 calls, 23% at 4 and 63% at 9. Switching it off barely changes the training AUC (0.908 to 0.907), because the light-user part already ranks most of these customers high; this part matters for heavier users with many calls, whose risk it lifts.",
+     "id": "ann_79",
+     "input_base": [
+      "-71"
+     ],
+     "kind": "leaf",
+     "name": "service_calls_hinge",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-71_b",
+      "5276"
+     ]
+    },
+    {
+     "canonical_name": "heavy_day_minutes",
+     "entry_nodes": [
+      "-59_a",
+      "-41_a",
+      "-41_b",
+      "-45_a"
+     ],
+     "exit_nodes": [
+      "1197",
+      "6686",
+      "2471"
+     ],
+     "hidden_base": [
+      "1197",
+      "2471",
+      "6686"
+     ],
+     "hypothesis": "Two mechanisms. First, a heavy-daytime-use hinge (unit 1197, with unit 6686 a near-scaled copy of it): off at 200 daytime minutes and adding churn risk steeply beyond. Unit 1197 is 0.00 at 200 minutes and 0.07 at 225, and grows to 0.78 at 300 and 1.25 at 350; the two units reach the output with weights 1.58 and 1.19. In the whole model (1 service call, matching day charge) predicted churn is 3% at 200 daytime minutes, 21% at 250, 79% at 300 and 98% at 350; this hinge and the day-charge hinge together make that rise. The hinge is on for 964 training customers, who churn at 29.3% against 9.4%; through this part their score rises by 1.05 on average. Second, a gate (unit 2471) that is on for every customer in Virginia or West Virginia (213 customers, 0 of them with it off, and 0 customers from other states with it on) and lowers their score: for the typical case its contribution is -0.48 in Virginia and -0.42 in West Virginia. These customers churn at 8.9% against 14.4% for the rest. The gate also reads unit 6686 with a small weight, and Virginia slightly delays the heavy-use hinge (weight -0.017). Switching the whole part off lowers the training AUC from 0.908 to 0.894.",
+     "id": "ann_80",
+     "input_base": [
+      "-41",
+      "-45",
+      "-59"
+     ],
+     "kind": "leaf",
+     "name": "heavy_day_minutes",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-41_a",
+      "-41_b",
+      "-45_a",
+      "-59_a",
+      "1197",
+      "2471",
+      "6686"
+     ]
+    },
+    {
+     "canonical_name": "day_minutes_offset",
+     "entry_nodes": [
+      "-59_c"
+     ],
+     "exit_nodes": [
+      "1994"
+     ],
+     "hidden_base": [
+      "1994",
+      "21858"
+     ],
+     "hypothesis": "A downward term in daytime minutes that is flat for light users. Its exit (unit 1994) is always on: 1.30 at 0 daytime minutes and the same 1.30 at 125, then it rises in a straight line (1.54 at 150, 3.58 at 300). It reaches the output with weight -1.20, so above that bend more daytime minutes lower the score through this part. Its flat region holds 716 training customers. Daytime charge is a fixed price per daytime minute in the data (0 customers have a day charge further than a cent plus 0.001 dollars per minute from 0.17 dollars a minute), and day charge has a direct edge of 0.67 per sd pushing the other way; the two roughly cancel for mid-range users, which is why whole-model predicted churn barely moves between 150 and 200 daytime minutes (3% and 3%, 1 service call, matching charge). Holding its exit at its training mean lowers the training AUC from 0.908 to 0.898.",
+     "id": "ann_81",
+     "input_base": [
+      "-59"
+     ],
+     "kind": "leaf",
+     "name": "day_minutes_offset",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-59_c",
+      "1994",
+      "21858"
+     ]
+    },
+    {
+     "canonical_name": "state_gates",
+     "entry_nodes": [
+      "-33_a",
+      "-11",
+      "-18"
+     ],
+     "exit_nodes": [
+      "2564",
+      "14613",
+      "18206"
+     ],
+     "hidden_base": [
+      "14613",
+      "18206",
+      "2564"
+     ],
+     "hypothesis": "Three per-state offsets, each a gate on for every customer of one state and for no one else (that state's customers with the gate off: 0, 0 and 0; other customers with it on: 0, 0 and 0): Pennsylvania (56 customers), Louisiana (65) and Missouri (80). With the other inputs typical, the part adds -1.02 to the score in Pennsylvania, 0.20 in Louisiana, -0.33 in Missouri and 0.00 in Alabama; whole-model predicted churn for that case is 1%, 4%, 2% and 3%. The Pennsylvania offset is the largest, fitted to 56 customers who churn at 7.1% against 14.2% for the rest. Louisiana's customers churn at 9.2%, below the rest (14.2%), yet its gate raises the score slightly, so that offset does not follow its own state's churn rate. Switching the part off changes the training AUC from 0.908 to 0.907.",
+     "id": "ann_82",
+     "input_base": [
+      "-11",
+      "-18",
+      "-33"
+     ],
+     "kind": "leaf",
+     "name": "state_gates",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-11",
+      "-18",
+      "-33_a",
+      "14613",
+      "18206",
+      "2564"
+     ]
+    },
+    {
+     "canonical_name": "direct_linear",
+     "entry_nodes": [
+      "-1",
+      "-4",
+      "-5",
+      "-9",
+      "-10",
+      "-12",
+      "-20",
+      "-26",
+      "-27",
+      "-30",
+      "-31",
+      "-35",
+      "-36",
+      "-40",
+      "-42",
+      "-43",
+      "-46",
+      "-47",
+      "-48",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-56",
+      "-57",
+      "-58",
+      "-60",
+      "-62",
+      "-64",
+      "-67",
+      "-69",
+      "-70",
+      "-61_b",
+      "-45_b",
+      "-33_b"
+     ],
+     "exit_nodes": [
+      "identity_0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The linear part of the model: the direct edges from the inputs to the output, added on the logit scale. The largest weights per sd (inputs are standardised) are voice-mail plan -1.13, international plan 0.79, day charge 0.67, number of voice-mail messages 0.55, evening minutes 0.42, international charge 0.40, Vermont -0.27, night charge 0.26 and international calls -0.25; the remaining terms (other states, area codes, account length, day calls, evening charge) are each smaller in size than the international-calls term. In real units, an international plan raises whole-model predicted churn for the typical Alabama customer from 3% to 31%; a voice-mail plan with 30 messages lowers it from 3% (no plan, no messages) to 1%, so the plan's negative edge outweighs the positive message-count edge. The two voice-mail inputs act as one plan effect: 0 training customers without the plan have messages and 1 plan holder has none. International plan holders (380) churn at 42.4% against 11.2%; voice-mail plan holders (1061) at 7.4% against 16.6%. Evening minutes and the night and international charges raise the score, so the model reads higher spending outside the day as higher churn risk, while more international calls at a given international charge lower it. Holding each edge's contribution at its training mean lowers the training AUC from 0.908 to 0.786.",
+     "id": "ann_83",
+     "input_base": [
+      "-1",
+      "-10",
+      "-12",
+      "-20",
+      "-26",
+      "-27",
+      "-30",
+      "-31",
+      "-33",
+      "-35",
+      "-36",
+      "-4",
+      "-40",
+      "-42",
+      "-43",
+      "-45",
+      "-46",
+      "-47",
+      "-48",
+      "-5",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-56",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-62",
+      "-64",
+      "-67",
+      "-69",
+      "-70",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "direct_linear",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-1",
+      "-10",
+      "-12",
+      "-20",
+      "-26",
+      "-27",
+      "-30",
+      "-31",
+      "-33_b",
+      "-35",
+      "-36",
+      "-4",
+      "-40",
+      "-42",
+      "-43",
+      "-45_b",
+      "-46",
+      "-47",
+      "-48",
+      "-5",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-56",
+      "-57",
+      "-58",
+      "-60",
+      "-61_b",
+      "-62",
+      "-64",
+      "-67",
+      "-69",
+      "-70",
+      "-9",
+      "identity_0"
+     ]
+    },
+    {
+     "canonical_name": "day_charge_with_service_calls",
+     "entry_nodes": [
+      "-71_a",
+      "-71_c",
+      "-71_d",
+      "-59_b",
+      "-61_a",
+      "-13",
+      "-24"
+     ],
+     "exit_nodes": [
+      "486",
+      "1792"
+     ],
+     "hidden_base": [
+      "14787",
+      "486"
+     ],
+     "hypothesis": "Serial composition: the light-user service-call signal (child part service_calls_low_usage) feeds a daytime-charge hinge (unit 486) and also goes straight to the output. The hinge opens at high day charge: with 1 service call and typical daytime minutes it is 0.00 at 32 dollars of day charge, 0.21 at 35 and 2.23 at 60. With matching minutes and charge it is 0.13 at 200 daytime minutes, 0.82 at 250 and 1.50 at 300. The child enters the hinge with weight 1.11, so for a dissatisfied light user the hinge opens even at low charge: at 100 daytime minutes and the matching charge it is 0.00 with 3 calls and 2.43 with 4. The hinge reaches the output with weight 1.67 and the child directly with weight 1.02, so the service-call signal counts twice. Two state terms enter the hinge with small weights: Arkansas 0.008 and Arizona -0.037 (through an always-on relay unit). The hinge is on for 1921 training customers, who churn at 23.9% against 5.1%. Switching the whole part off lowers the training AUC from 0.908 to 0.815.",
+     "id": "ann_84",
+     "input_base": [
+      "-13",
+      "-24",
+      "-59",
+      "-61",
+      "-71"
+     ],
+     "kind": "composition",
+     "name": "day_charge_with_service_calls",
+     "parent": "churn_model",
+     "subgraph_nodes": [
+      "-61_a",
+      "-13",
+      "-24",
+      "14787",
+      "486"
+     ]
+    },
+    {
+     "canonical_name": "churn_model",
+     "entry_nodes": [
+      "-70",
+      "-69",
+      "-68",
+      "-67",
+      "-66",
+      "-65",
+      "-64",
+      "-63",
+      "-62",
+      "-60",
+      "-58",
+      "-57",
+      "-56",
+      "-55",
+      "-54",
+      "-53",
+      "-52",
+      "-51",
+      "-50",
+      "-49",
+      "-48",
+      "-47",
+      "-46",
+      "-44",
+      "-43",
+      "-42",
+      "-40",
+      "-39",
+      "-38",
+      "-37",
+      "-36",
+      "-35",
+      "-34",
+      "-32",
+      "-31",
+      "-30",
+      "-29",
+      "-28",
+      "-27",
+      "-26",
+      "-25",
+      "-24",
+      "-23",
+      "-22",
+      "-21",
+      "-20",
+      "-19",
+      "-18",
+      "-17",
+      "-16",
+      "-15",
+      "-14",
+      "-13",
+      "-12",
+      "-11",
+      "-10",
+      "-9",
+      "-8",
+      "-7",
+      "-6",
+      "-5",
+      "-4",
+      "-3",
+      "-2",
+      "-1",
+      "-59_a",
+      "-59_b",
+      "-59_c",
+      "-71_a",
+      "-71_b",
+      "-71_c",
+      "-71_d",
+      "-61_a",
+      "-61_b",
+      "-41_a",
+      "-41_b",
+      "-45_a",
+      "-45_b",
+      "-33_a",
+      "-33_b"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The whole model adds the six parts on the logit scale and turns the sum into a churn probability with a sigmoid. It reads three stories: dissatisfied light users (many customer service calls with few daytime minutes), heavy daytime users, and plan holders (an international plan raises churn, a voice-mail plan lowers it), with smaller per-state offsets. For the typical customer (state set to Alabama) predicted churn is 3%. Self-probes: 4 service calls at 100 daytime minutes give 98% against 6% with 3 calls; 300 daytime minutes with 1 call give 79% against 3% at 200 minutes; an international plan gives 31%. From a training AUC of 0.908, switching off one part at a time gives 0.786 for the linear part, 0.813 for the light-user service-call part, 0.815 for the day-charge composition (which contains it), 0.894 for the heavy-use part, 0.898 for the day-minutes offset, 0.907 for the state gates and 0.907 for the service-call hinge. Night minutes, night calls, evening calls, international minutes, area code 510 and most states are not connected to any unit, so they cannot change the prediction. The annotated model reproduces the original network on the training split to within 1.3e-15.",
+     "id": "ann_85",
+     "input_base": [
+      "-1",
+      "-10",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-18",
+      "-19",
+      "-2",
+      "-20",
+      "-21",
+      "-22",
+      "-23",
+      "-24",
+      "-25",
+      "-26",
+      "-27",
+      "-28",
+      "-29",
+      "-3",
+      "-30",
+      "-31",
+      "-32",
+      "-33",
+      "-34",
+      "-35",
+      "-36",
+      "-37",
+      "-38",
+      "-39",
+      "-4",
+      "-40",
+      "-41",
+      "-42",
+      "-43",
+      "-44",
+      "-45",
+      "-46",
+      "-47",
+      "-48",
+      "-49",
+      "-5",
+      "-50",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-55",
+      "-56",
+      "-57",
+      "-58",
+      "-59",
+      "-6",
+      "-60",
+      "-61",
+      "-62",
+      "-63",
+      "-64",
+      "-65",
+      "-66",
+      "-67",
+      "-68",
+      "-69",
+      "-7",
+      "-70",
+      "-71",
+      "-8",
+      "-9"
+     ],
+     "kind": "composition",
+     "name": "churn_model",
+     "parent": null,
+     "subgraph_nodes": [
+      "0",
+      "-68",
+      "-66",
+      "-65",
+      "-63",
+      "-55",
+      "-50",
+      "-49",
+      "-44",
+      "-39",
+      "-38",
+      "-37",
+      "-34",
+      "-32",
+      "-29",
+      "-28",
+      "-25",
+      "-23",
+      "-22",
+      "-21",
+      "-19",
+      "-17",
+      "-16",
+      "-15",
+      "-14",
+      "-8",
+      "-7",
+      "-6",
+      "-3",
+      "-2"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.05184165824064024,
+   "compositional_coverage": 1.0,
+   "explanation_id": "05774f57-8aeb-469f-a9eb-aeb272be5624",
+   "function_preservation_max_abs_err": 1.27675647831893e-15,
+   "genome_id": "82a58f8e-f512-46eb-b91a-1bbf94a91eb5",
+   "hidden_units": [
+    "1197",
+    "13380",
+    "14613",
+    "14787",
+    "1792",
+    "18206",
+    "1994",
+    "21858",
+    "2471",
+    "2564",
+    "3344",
+    "486",
+    "5276",
+    "6516",
+    "6686",
+    "7783",
+    "8625",
+    "8965"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 2,
+   "n_consolidate": 0,
+   "n_identity": 1,
+   "n_leaf": 6,
+   "n_operations": 86,
+   "n_rename": 71,
+   "n_splits": 6,
+   "structural_coverage": 1.0,
+   "train_rows": 4000
+  },
+  "agent_source": "explaneat_v4",
+  "hand": {
+   "annotations": [
+    {
+     "canonical_name": "serviceCallChain",
+     "entry_nodes": [
+      "-71_acd",
+      "-59_b"
+     ],
+     "exit_nodes": [
+      "1792"
+     ],
+     "hidden_base": [
+      "13380",
+      "1792",
+      "3344",
+      "6516",
+      "7783",
+      "8625",
+      "8965"
+     ],
+     "hypothesis": "Detects customers who make many customer-service calls and are not heavy daytime users; the model reads it as a complaint signal. Its exit (1792) is a gate on the service-call count whose threshold rises with day minutes: for the typical training customer (day minutes at the median) it is off at 3 calls (0.00) and on at 4 (1.07), largest at 5 (1.50) and falling back by 9 calls (0.42); at 100 day minutes it is on from 3 calls (0.93, and 3.72 at 5); at 300 day minutes it stays off at 5 calls (0.00) and at 9 (0.00). On the training split it acts on 351 customers, whose churn rate is 41.0% against 11.6% for the rest; through this part it adds 3.19 to the score on average for those customers (its exit feeds the output directly and, through the identity hand-off, the day-charge unit, so part of its signal is counted again there). Of the customers it acts on, 240 have 4 or more calls (out of 318 such customers in training) and 111 have 3 or fewer: light daytime users, for whom the negative day-minutes term lowers the threshold. The fall beyond 5 calls comes from the inner unit 13380, a negative feedback term that switches on at 5 calls; it rests on the 42 training customers with 6 or more calls (churn rate 66.7%), so that part of the shape is fitted to few rows. Switching the part off drops the training AUC from 0.908 to 0.813. A concept probe confirms this reading: the rule of 4 or more calls with at most 220 day minutes predicts the exit with a score of 0.98 (AUC 0.992), against 0.74 for the call-count threshold alone and 0.91 for the raw call count.",
+     "id": "ann_81",
+     "input_base": [
+      "-59",
+      "-71"
+     ],
+     "kind": "leaf",
+     "name": "serviceCallChain",
+     "parent": "serviceCallEffects",
+     "subgraph_nodes": [
+      "-71_acd",
+      "-59_b",
+      "7783",
+      "8625",
+      "8965",
+      "13380",
+      "3344",
+      "6516",
+      "1792"
+     ]
+    },
+    {
+     "canonical_name": "dayChargeBoost",
+     "entry_nodes": [
+      "identity_1792_486",
+      "-61_b",
+      "-13",
+      "-24"
+     ],
+     "exit_nodes": [
+      "486"
+     ],
+     "hidden_base": [
+      "14787",
+      "486"
+     ],
+     "hypothesis": "A hinge on total day charge (the model's second reading of daytime use) that also carries the service-call chain's output. For the typical customer with the chain off, its exit (486) is off at 30 dollars (value 0.00), on at 35 dollars (0.21) and rises linearly to 2.23 at 60 dollars; the whole-model risk of that customer goes from 2% at 30 dollars to 89% at 60 dollars (day minutes are held at their typical value in this sweep, so the day-minutes units do not move; the direct day-charge edge does). With 5 service calls (chain on), the unit is already on at 15 dollars (0.27) and reaches 3.89 at 60 dollars: the chain's output enters with a weight near one, so the service-call signal is counted a second time whenever this unit is on. It acts on 1921 training customers (churn rate 23.9% against 5.1% for the rest), adding 1.11 to the score on average for them; 1663 of those have the chain off, a pure day-charge hinge. Two small state terms (state 2 directly; state 3 through the always-on unit 14787) shift the threshold slightly for the 78 and 73 training customers in those states. Switching the part off drops the AUC from 0.908 to 0.886; cutting just the hand-off edge from the chain drops it to 0.890. A concept probe confirms the two-way reading: day charge above 32 dollars or 4 or more calls predicts the exit with a score of 0.96 (AUC 0.978), against 0.80 for the day-charge threshold alone and 0.89 for raw day minutes.",
+     "id": "ann_82",
+     "input_base": [
+      "-13",
+      "-24",
+      "-61"
+     ],
+     "kind": "leaf",
+     "name": "dayChargeBoost",
+     "parent": "serviceCallEffects",
+     "subgraph_nodes": [
+      "identity_1792_486",
+      "-61_b",
+      "-13",
+      "-24",
+      "14787",
+      "486"
+     ]
+    },
+    {
+     "canonical_name": "serviceCallSpike",
+     "entry_nodes": [
+      "-71_b"
+     ],
+     "exit_nodes": [
+      "5276"
+     ],
+     "hidden_base": [
+      "5276"
+     ],
+     "hypothesis": "A single hinge on the number of customer-service calls alone: off up to 3 calls and rising linearly from 4 calls (exit 5276 reads 0.00 at 3 calls, 0.072 at 4 and 1.21 at 9 for the typical customer), and its input is the call count alone, so day minutes leave it unchanged (1.21 at 9 calls with 300 day minutes as well). It acts on 318 training customers (churn rate 50.0% against 11.1% for the rest), adding 0.30 to the score on average for them: a small, steadily growing term next to the chain, which keeps the score rising for the customers with the most calls where the chain falls back. 0 training customers with 3 or fewer calls activate it. Switching it off changes the AUC from 0.908 to 0.907.",
+     "id": "ann_83",
+     "input_base": [
+      "-71"
+     ],
+     "kind": "leaf",
+     "name": "serviceCallSpike",
+     "parent": "serviceCallEffects",
+     "subgraph_nodes": [
+      "-71_b",
+      "5276"
+     ]
+    },
+    {
+     "canonical_name": "heavyDayUse",
+     "entry_nodes": [
+      "-59_a",
+      "-41_a"
+     ],
+     "exit_nodes": [
+      "1197",
+      "6686"
+     ],
+     "hidden_base": [
+      "1197",
+      "6686"
+     ],
+     "hypothesis": "A hinge on total day minutes for heavy daytime users, read out twice (exit 1197 and its near-copy 6686, both feeding the output; 6686 also hands off to the two-state flag). For the typical customer it is off at 210 minutes (0.00), just on at 220 (0.025) and rises linearly: 0.31 at 250, 0.78 at 300 and 1.25 at 350 minutes, with 6686 at 2.05 there. It acts on 964 training customers (churn rate 29.3% against 9.4% for the rest), adding 1.07 to the score on average for them; 50 of its acting rows have 220 minutes or fewer, so the hinge starts just under 220. A small state term (state 45, 91 training customers) raises its threshold slightly. With the direct day-charge edge and the day-charge unit, this is the model's third reading of daytime use: holding the service-call count typical and setting day charge consistently with the minutes, the whole-model risk is 3% at 200 minutes, 17% at 250, 73% at 300 and 97% at 350. Switching the part off drops the AUC from 0.908 to 0.895.",
+     "id": "ann_84",
+     "input_base": [
+      "-41",
+      "-59"
+     ],
+     "kind": "leaf",
+     "name": "heavyDayUse",
+     "parent": "dayUseShape",
+     "subgraph_nodes": [
+      "-59_a",
+      "-41_a",
+      "1197",
+      "6686"
+     ]
+    },
+    {
+     "canonical_name": "dayMinutesRamp",
+     "entry_nodes": [
+      "-59_c"
+     ],
+     "exit_nodes": [
+      "1994"
+     ],
+     "hidden_base": [
+      "1994",
+      "21858"
+     ],
+     "hypothesis": "A unit on day minutes that is on for 4000 of the 4000 training rows and enters the output with a negative weight. Below about 130 day minutes its inner unit 21858 is off and the exit 1994 is constant (1.30 at 130 minutes for the typical customer); above that it rises linearly (1.95 at 180, 4.26 at 350), so the part lowers the score as day minutes grow, offsetting part of the direct day-charge term for moderate users before the day-charge unit and the heavy-use hinge take over: with day charge held typical, the whole-model risk of the typical customer falls from 5% at 130 minutes to 1% at 210. It is constant for the 716 training customers whose inner unit is off. Replacing the part by its average changes the mean predicted risk by -0.023 and the AUC from 0.908 to 0.898.",
+     "id": "ann_85",
+     "input_base": [
+      "-59"
+     ],
+     "kind": "leaf",
+     "name": "dayMinutesRamp",
+     "parent": "dayUseShape",
+     "subgraph_nodes": [
+      "-59_c",
+      "21858",
+      "1994"
+     ]
+    },
+    {
+     "canonical_name": "twoStateFlag",
+     "entry_nodes": [
+      "identity_6686_2471",
+      "-45_b",
+      "-41_b"
+     ],
+     "exit_nodes": [
+      "2471"
+     ],
+     "hidden_base": [
+      "2471"
+     ],
+     "hypothesis": "A flag for customers in state 45 or state 49 (the probe labels them Virginia and West Virginia). The exit 2471 is on for the 91 state-45 customers and the 122 state-49 customers of the training split and for 0 customers of other states; for the typical customer it reads 4.87 in state 45, 4.25 in state 49 and 0.00 in state 0. Its output weight is negative, so through this part the score changes by -0.48 on average for state-45 customers and -0.42 for state-49 customers (churn rates 6.6% and 10.7%, against 14.3% and 14.3% for the respective rests). The hand-off from the day-use unit 6686 enters with a small weight: at 300 day minutes the flag reads 4.34 for the typical state-49 customer against 4.25 at typical day minutes. Switching the part off changes the AUC from 0.908 to 0.907.",
+     "id": "ann_86",
+     "input_base": [
+      "-41",
+      "-45"
+     ],
+     "kind": "leaf",
+     "name": "twoStateFlag",
+     "parent": "stateAdjustments",
+     "subgraph_nodes": [
+      "identity_6686_2471",
+      "-45_b",
+      "-41_b",
+      "2471"
+     ]
+    },
+    {
+     "canonical_name": "state38Hinge",
+     "entry_nodes": [
+      "-33_b"
+     ],
+     "exit_nodes": [
+      "2564"
+     ],
+     "hidden_base": [
+      "2564"
+     ],
+     "hypothesis": "A flag for customers in state 38 (Pennsylvania in the probe's labels): exit 2564 reads 4.71 for that state and 0.00 for state 0, the typical customer otherwise. It acts on the 56 training customers in that state (churn rate 7.1% against 14.2% for the rest); its output weight is negative, so through this part the score changes by -1.02 for them, and the whole-model risk of the typical customer is 1% in state 38 against 1% in state 0 (the direct state edges are included in that comparison). Switching it off changes the AUC from 0.908 to 0.907: a small regional adjustment fitted to few customers.",
+     "id": "ann_87",
+     "input_base": [
+      "-33"
+     ],
+     "kind": "leaf",
+     "name": "state38Hinge",
+     "parent": "stateAdjustments",
+     "subgraph_nodes": [
+      "-33_b",
+      "2564"
+     ]
+    },
+    {
+     "canonical_name": "state18Hinge",
+     "entry_nodes": [
+      "-11"
+     ],
+     "exit_nodes": [
+      "14613"
+     ],
+     "hidden_base": [
+      "14613"
+     ],
+     "hypothesis": "A flag for customers in state 18 (Louisiana in the probe's labels): exit 14613 reads 6.99 for that state and 0.00 for state 0, the typical customer otherwise. It acts on the 65 training customers in that state (churn rate 9.2% against 14.2% for the rest); its output weight is positive, so through this part the score changes by 0.20 for them, and the whole-model risk of the typical customer is 4% in state 18 against 1% in state 0 (the direct state edges are included in that comparison). Switching it off changes the AUC from 0.908 to 0.908: a small regional adjustment fitted to few customers.",
+     "id": "ann_88",
+     "input_base": [
+      "-11"
+     ],
+     "kind": "leaf",
+     "name": "state18Hinge",
+     "parent": "stateAdjustments",
+     "subgraph_nodes": [
+      "-11",
+      "14613"
+     ]
+    },
+    {
+     "canonical_name": "state24Hinge",
+     "entry_nodes": [
+      "-18"
+     ],
+     "exit_nodes": [
+      "18206"
+     ],
+     "hidden_base": [
+      "18206"
+     ],
+     "hypothesis": "A flag for customers in state 24 (Missouri in the probe's labels): exit 18206 reads 6.36 for that state and 0.00 for state 0, the typical customer otherwise. It acts on the 80 training customers in that state (churn rate 11.2% against 14.2% for the rest); its output weight is negative, so through this part the score changes by -0.33 for them, and the whole-model risk of the typical customer is 2% in state 24 against 1% in state 0 (the direct state edges are included in that comparison). Switching it off changes the AUC from 0.908 to 0.907: a small regional adjustment fitted to few customers.",
+     "id": "ann_89",
+     "input_base": [
+      "-18"
+     ],
+     "kind": "leaf",
+     "name": "state24Hinge",
+     "parent": "stateAdjustments",
+     "subgraph_nodes": [
+      "-18",
+      "18206"
+     ]
+    },
+    {
+     "canonical_name": "directTerms",
+     "entry_nodes": [
+      "-57",
+      "-56",
+      "-61_a",
+      "-58",
+      "-62",
+      "-70",
+      "-42",
+      "-67",
+      "-69",
+      "-4",
+      "-1",
+      "-35",
+      "-43",
+      "-52",
+      "-51",
+      "-60",
+      "-26",
+      "-47",
+      "-46",
+      "-20",
+      "-30",
+      "-64",
+      "-12",
+      "-40",
+      "-53",
+      "-27",
+      "-9",
+      "-48",
+      "-54",
+      "-45_a",
+      "-33_a",
+      "-5",
+      "-31",
+      "-10",
+      "-36"
+     ],
+     "exit_nodes": [
+      "identity_direct"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The linear part of the model: a weighted sum of 35 inputs (plans, usage totals, account length and the direct state and area-code edges) entering the output through an identity node; the full sum is in the attached formula. Per standard deviation of each input, the largest edge weights include: international plan 0.79, voice-mail plan -1.13, number of voice-mail messages 0.55, day charge (its direct edge) 0.67, evening minutes 0.42, international charge 0.40, international calls -0.25, night charge 0.26, state 46 -0.27, state 11 -0.19, state 0 -0.18 and account length 0.14. In the whole model, taking an international plan moves the typical customer's risk from 2% to 26%; the 380 plan holders in training have a churn rate of 42.4% against 11.2%, and this part contributes 2.60 to their score on average. A voice-mail plan with 30 messages moves the typical customer's risk from 2% to 1% (the plan's negative weight outweighs the positive messages term); the 1061 voice-mail plan holders have a churn rate of 7.4% against 16.6%, with this part contributing -0.99 on average for them. Day charge appears here as well as in two hidden units, so its direct weight is one part of its whole-model effect. Fixing all direct terms at their mean drops the AUC from 0.908 to 0.786.",
+     "id": "ann_90",
+     "input_base": [
+      "-1",
+      "-10",
+      "-12",
+      "-20",
+      "-26",
+      "-27",
+      "-30",
+      "-31",
+      "-33",
+      "-35",
+      "-36",
+      "-4",
+      "-40",
+      "-42",
+      "-43",
+      "-45",
+      "-46",
+      "-47",
+      "-48",
+      "-5",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-56",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-62",
+      "-64",
+      "-67",
+      "-69",
+      "-70",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "directTerms",
+     "parent": "churnScore",
+     "subgraph_nodes": [
+      "-57",
+      "-56",
+      "-61_a",
+      "-58",
+      "-62",
+      "-70",
+      "-42",
+      "-67",
+      "-69",
+      "-4",
+      "-1",
+      "-35",
+      "-43",
+      "-52",
+      "-51",
+      "-60",
+      "-26",
+      "-47",
+      "-46",
+      "-20",
+      "-30",
+      "-64",
+      "-12",
+      "-40",
+      "-53",
+      "-27",
+      "-9",
+      "-48",
+      "-54",
+      "-45_a",
+      "-33_a",
+      "-5",
+      "-31",
+      "-10",
+      "-36",
+      "identity_direct"
+     ]
+    },
+    {
+     "canonical_name": "serviceCallEffects",
+     "entry_nodes": [
+      "-71_acd",
+      "-59_b",
+      "-61_b",
+      "-13",
+      "-24",
+      "-71_b"
+     ],
+     "exit_nodes": [
+      "1792",
+      "486",
+      "5276"
+     ],
+     "hidden_base": [],
+     "hypothesis": "How the three service-call parts combine: the chain detects 4 or more calls (3 for light daytime users) among customers who are not heavy daytime users and feeds the output directly; the day-charge unit adds the chain's output to a day-charge hinge, so the chain's signal is counted a second time when that unit is on; the spike adds a small linear term from 4 calls that keeps rising where the chain falls back. Switching off the chain and the day-charge unit together drops the training AUC from 0.908 to 0.815 and changes the mean predicted risk by 0.074; the spike by itself is worth the change from 0.908 to 0.907. For the typical customer the whole-model risk is 2% at 3 calls, 31% at 4 and 68% at 5, then eases to 28% at 9 calls as the chain's negative feedback outweighs the spike; at 300 day minutes (day charge set consistently) the chain is off and the risk still climbs from 73% at 3 calls to 94% at 9 through the spike. Training customers with 4 or more calls: 318, churn rate 50.0% against 11.1%; among them, those at or below 220 day minutes (237) have a churn rate of 57.0% and a mean predicted risk of 61%, while those above 220 (81) have 29.6% and 33%: the model gives the complaint signal less weight for heavy users, who are already scored high by the day-use parts.",
+     "id": "ann_91",
+     "input_base": [
+      "-13",
+      "-24",
+      "-59",
+      "-61",
+      "-71"
+     ],
+     "kind": "composition",
+     "name": "serviceCallEffects",
+     "parent": "churnScore",
+     "subgraph_nodes": []
+    },
+    {
+     "canonical_name": "dayUseShape",
+     "entry_nodes": [
+      "-59_a",
+      "-41_a",
+      "-59_c"
+     ],
+     "exit_nodes": [
+      "1197",
+      "6686",
+      "1994"
+     ],
+     "hidden_base": [],
+     "hypothesis": "How the two day-minutes parts combine with the direct day-charge edge (in the direct terms) and the day-charge unit (in the service-call effects): the ramp lowers the score linearly above about 130 minutes, the direct day-charge edge raises it, and above about 220 minutes the heavy-use hinge (read out twice) takes over, so the model's response to daytime use is flat to falling for light and moderate users and rises steeply for heavy users. For the typical customer with day charge set consistently with the minutes, the whole-model risk is 2% at 100 minutes, 2% at 180, 4% at 220, 17% at 250, 73% at 300 and 97% at 350. Training customers above 220 day minutes: 919, churn rate 30.4% against 9.3%, mean predicted risk 29% against 10%. Switching off both parts together (hinge off, ramp at its mean) changes the AUC from 0.908 to 0.904.",
+     "id": "ann_92",
+     "input_base": [
+      "-41",
+      "-59"
+     ],
+     "kind": "composition",
+     "name": "dayUseShape",
+     "parent": "churnScore",
+     "subgraph_nodes": []
+    },
+    {
+     "canonical_name": "stateAdjustments",
+     "entry_nodes": [
+      "identity_6686_2471",
+      "-45_b",
+      "-41_b",
+      "-33_b",
+      "-11",
+      "-18"
+     ],
+     "exit_nodes": [
+      "2471",
+      "2564",
+      "14613",
+      "18206"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Four small regional flags that add to the score: a negative flag for states 45 and 49 (91 and 122 training customers), a negative one for state 38 (56), a positive one for state 18 (65) and a negative one for state 24 (80); each acts on its own state's customers. Their contributions through these parts are -0.48 (state 45), -1.02, 0.20 and -0.33 on average for those customers. Switching off each flag changes the AUC by little: 0.907, 0.907, 0.908 and 0.907 against 0.908 with everything on. The hand-off from the heavy-use unit into the two-state flag is a small term.",
+     "id": "ann_93",
+     "input_base": [
+      "-11",
+      "-18",
+      "-33",
+      "-41",
+      "-45"
+     ],
+     "kind": "composition",
+     "name": "stateAdjustments",
+     "parent": "churnScore",
+     "subgraph_nodes": []
+    },
+    {
+     "canonical_name": "churnScore",
+     "entry_nodes": [
+      "-68",
+      "-66",
+      "-65",
+      "-63",
+      "-55",
+      "-50",
+      "-49",
+      "-44",
+      "-39",
+      "-38",
+      "-37",
+      "-34",
+      "-32",
+      "-29",
+      "-28",
+      "-25",
+      "-23",
+      "-22",
+      "-21",
+      "-19",
+      "-17",
+      "-16",
+      "-15",
+      "-14",
+      "-8",
+      "-7",
+      "-6",
+      "-3",
+      "-2"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The churn score is the sigmoid of a bias plus the sum of the parts' outputs: the linear direct terms, the service-call effects (chain, its day-charge boost and the spike), the day-use shape (heavy-use hinge and the negative ramp) and the state adjustments; the parts add in the score, so their effects multiply in odds. In training the model's AUC is 0.908 and its accuracy 0.906 on 4000 rows whose churn rate is 14.1% (mean predicted risk 14.3%). The typical customer (medians; state 49, no plans, 1 service call) has a predicted risk of 2% with a score of -3.77, where the direct terms contribute 0.33 and the day-minutes ramp 0.09 relative to its mean, and the gated parts are off. Risk is driven up mainly by an international plan (direct), by 4 or more customer-service calls for customers who are not heavy daytime users (the chain, counted again through the day-charge unit) and by heavy daytime use (above about 220 day minutes, through three readings: the direct day-charge edge, the day-charge unit and the heavy-use hinge); it is driven down by a voice-mail plan and, slightly, by a few states. The 29 inputs with no enabled edge (the remaining states, area code 510, evening calls, night minutes and calls, international minutes) are unconnected and cannot move the score; they are listed as entries of this root for completeness. Fixing the direct terms at their mean drops the AUC to 0.786; switching off the chain and the day-charge unit together drops it to 0.815; replacing every nonlinear part by its best affine fit drops it to 0.834.",
+     "id": "ann_94",
+     "input_base": [
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-19",
+      "-2",
+      "-21",
+      "-22",
+      "-23",
+      "-25",
+      "-28",
+      "-29",
+      "-3",
+      "-32",
+      "-34",
+      "-37",
+      "-38",
+      "-39",
+      "-44",
+      "-49",
+      "-50",
+      "-55",
+      "-6",
+      "-63",
+      "-65",
+      "-66",
+      "-68",
+      "-7",
+      "-8"
+     ],
+     "kind": "composition",
+     "name": "churnScore",
+     "parent": null,
+     "subgraph_nodes": [
+      "0",
+      "-68",
+      "-66",
+      "-65",
+      "-63",
+      "-55",
+      "-50",
+      "-49",
+      "-44",
+      "-39",
+      "-38",
+      "-37",
+      "-34",
+      "-32",
+      "-29",
+      "-28",
+      "-25",
+      "-23",
+      "-22",
+      "-21",
+      "-19",
+      "-17",
+      "-16",
+      "-15",
+      "-14",
+      "-8",
+      "-7",
+      "-6",
+      "-3",
+      "-2"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.05184165824064113,
+   "compositional_coverage": 1.0,
+   "explanation_id": "ce11259b-9439-496e-90b7-cd32bb188b5b",
+   "function_preservation_max_abs_err": 1.4432899320127035e-15,
+   "genome_id": "9cacd431-a3b0-4649-89fb-961d5a6fe5b3",
+   "hidden_units": [
+    "1197",
+    "13380",
+    "14613",
+    "14787",
+    "1792",
+    "18206",
+    "1994",
+    "21858",
+    "2471",
+    "2564",
+    "3344",
+    "486",
+    "5276",
+    "6516",
+    "6686",
+    "7783",
+    "8625",
+    "8965"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 4,
+   "n_consolidate": 1,
+   "n_identity": 3,
+   "n_leaf": 10,
+   "n_operations": 95,
+   "n_rename": 71,
+   "n_splits": 6,
+   "structural_coverage": 1.0,
+   "train_rows": 4000
+  },
+  "hand_source": "explaneat_dev",
+  "matching": {
+   "agent_only": [],
+   "hand_only": [
+    {
+     "held_by": [
+      {
+       "kind": "composition",
+       "name": "day_charge_with_service_calls",
+       "shared": [
+        "14787",
+        "486"
+       ]
+      }
+     ],
+     "name": "dayChargeBoost"
+    }
+   ],
+   "pairs": [
+    {
+     "agent": "service_calls_low_usage",
+     "agent_only": [],
+     "hand": "serviceCallChain",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "13380",
+      "1792",
+      "3344",
+      "6516",
+      "7783",
+      "8625",
+      "8965"
+     ]
+    },
+    {
+     "agent": "service_calls_hinge",
+     "agent_only": [],
+     "hand": "serviceCallSpike",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "5276"
+     ]
+    },
+    {
+     "agent": "heavy_day_minutes",
+     "agent_only": [
+      "2471"
+     ],
+     "hand": "heavyDayUse",
+     "hand_only": [],
+     "jaccard": 0.6667,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "1197",
+      "6686"
+     ]
+    },
+    {
+     "agent": "day_minutes_offset",
+     "agent_only": [],
+     "hand": "dayMinutesRamp",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "1994",
+      "21858"
+     ]
+    },
+    {
+     "agent": "heavy_day_minutes",
+     "agent_only": [
+      "1197",
+      "6686"
+     ],
+     "hand": "twoStateFlag",
+     "hand_only": [],
+     "jaccard": 0.3333,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "2471"
+     ]
+    },
+    {
+     "agent": "state_gates",
+     "agent_only": [
+      "14613",
+      "18206"
+     ],
+     "hand": "state38Hinge",
+     "hand_only": [],
+     "jaccard": 0.3333,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "2564"
+     ]
+    },
+    {
+     "agent": "state_gates",
+     "agent_only": [
+      "18206",
+      "2564"
+     ],
+     "hand": "state18Hinge",
+     "hand_only": [],
+     "jaccard": 0.3333,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "14613"
+     ]
+    },
+    {
+     "agent": "state_gates",
+     "agent_only": [
+      "14613",
+      "2564"
+     ],
+     "hand": "state24Hinge",
+     "hand_only": [],
+     "jaccard": 0.3333,
+     "on": "hidden",
+     "relation": "overlap",
+     "shared": [
+      "18206"
+     ]
+    },
+    {
+     "agent": "direct_linear",
+     "agent_only": [],
+     "hand": "directTerms",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "inputs",
+     "relation": "same units",
+     "shared": [
+      "-1",
+      "-10",
+      "-12",
+      "-20",
+      "-26",
+      "-27",
+      "-30",
+      "-31",
+      "-33",
+      "-35",
+      "-36",
+      "-4",
+      "-40",
+      "-42",
+      "-43",
+      "-45",
+      "-46",
+      "-47",
+      "-48",
+      "-5",
+      "-51",
+      "-52",
+      "-53",
+      "-54",
+      "-56",
+      "-57",
+      "-58",
+      "-60",
+      "-61",
+      "-62",
+      "-64",
+      "-67",
+      "-69",
+      "-70",
+      "-9"
+     ]
+    }
+   ]
+  }
+ },
+ "heart-paper-v4": {
+  "agent": {
+   "annotations": [
+    {
+     "canonical_name": "directTerms",
+     "entry_nodes": [
+      "-1",
+      "-2_b",
+      "-4",
+      "-5",
+      "-7",
+      "-9_d",
+      "-10_b",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-20",
+      "-22_b",
+      "-24",
+      "-25",
+      "-26"
+     ],
+     "exit_nodes": [
+      "identity_0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The additive core of the model: each input with its own edge to the output adds a term to the score that does not depend on any other input. This part carries most of the model's ranking: replacing it by its training mean drops the training AUC from 0.946 to 0.772. The largest direct terms, per sd of the z-scored input and through this part's own edges, are the number of coloured vessels at fluoroscopy (ca, 2.03), asymptomatic chest pain (cp:4, 1.21), a flat ST slope (slope:2, 0.85), being female (sex:0, -0.71), atypical angina (cp:2, 0.68), cholesterol (0.68), ST depression (oldpeak, 0.56) and an upsloping ST segment (slope:1, -0.53); maximum heart rate (thalach, -0.26) and age (0.09) are small. Prediction, checked by probes on the typical training patient (a man with asymptomatic chest pain and other inputs at their typical values): this part's contribution to the score rises with coloured vessels (-1.78 at none, 5.05 at three), with ST depression (-2.13 at 0 mm, -0.24 at 4 mm) and is highest for asymptomatic chest pain (-1.78) and lowest for typical angina (-4.70); it falls with maximum heart rate (-1.18 at 100 beats per minute, -2.21 at 190 beats per minute). In the whole model the typical patient's predicted risk moves from 29% with an upsloping ST segment to 87% with a flat one and 55% with a downsloping one, and from 29% with a normal thallium scan to 52% with a reversible defect. Two directions run against clinical expectation and are worth checking: a fixed thallium defect gets a lower predicted risk than a normal scan (11% for the typical patient), fitted to the 15 training patients with thal=6; and atypical angina scores higher than non-anginal pain or typical angina (18% against 4% and 2%). The full linear formula is attached as evidence.",
+     "id": "ann_32",
+     "input_base": [
+      "-1",
+      "-10",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-2",
+      "-20",
+      "-22",
+      "-24",
+      "-25",
+      "-26",
+      "-4",
+      "-5",
+      "-7",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "directTerms",
+     "parent": "heartRisk",
+     "subgraph_nodes": [
+      "-1",
+      "-2_b",
+      "-4",
+      "-5",
+      "-7",
+      "-9_d",
+      "-10_b",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-20",
+      "-22_b",
+      "-24",
+      "-25",
+      "-26",
+      "identity_0"
+     ]
+    },
+    {
+     "canonical_name": "sexExangGate",
+     "entry_nodes": [
+      "-2_a",
+      "-10_a",
+      "-16"
+     ],
+     "exit_nodes": [
+      "155_a",
+      "155_b"
+     ],
+     "hidden_base": [
+      "155"
+     ],
+     "hypothesis": "A protective \"low-risk profile\" gate read from three yes/no answers: sex, chest pain on exercise (exang) and fasting blood sugar (fbs). Exercise-induced angina closes it: the gate is open for every one of the 160 training patients without exercise angina (it is closed for 0 of them) and for 5 of the 82 patients with it; those exceptions are all women with high fasting sugar (0 rows with an open gate and exercise angina are men or have normal sugar; 5 training patients are women with exercise angina and high sugar). Its inputs are these three answers, and the self-probe below sets each of their combinations on the typical patient. When open it lowers the score twice: one copy goes to the output and the other enlarges the clean-arteries bonus in cholCaGate. Its size depends on who is answering. For a man without exercise angina and with normal sugar it is nearly closed (gate value 0.08, contribution -0.14 to the score of the typical patient); for a woman with the same answers it is large (1.82, contribution -3.06), and her predicted risk is 1% against 29% for him. High fasting sugar also opens it wider, against clinical expectation: the typical man without exercise angina falls from 29% to 3% predicted risk when his sugar is high (gate 1.57). Over the data this is offset elsewhere: the 33 training patients with high fasting sugar have an observed rate of 45% and a mean predicted risk of 48%, close to the rest (44% and 49%), and the direct terms give them 0.30 on average against -0.05 for the rest. Self-probe: with exercise angina the gate is closed for the man whatever his sugar (0.00 and 0.00) and for the woman with normal sugar (0.00), but stays open for the woman with high sugar (0.96). Switching the gate off lowers the training AUC from 0.946 to 0.932.",
+     "id": "ann_33",
+     "input_base": [
+      "-10",
+      "-16",
+      "-2"
+     ],
+     "kind": "leaf",
+     "name": "sexExangGate",
+     "parent": "cholCaGate",
+     "subgraph_nodes": [
+      "-2_a",
+      "-10_a",
+      "-16",
+      "155_a",
+      "155_b"
+     ]
+    },
+    {
+     "canonical_name": "highCholHinge",
+     "entry_nodes": [
+      "-9_c"
+     ],
+     "exit_nodes": [
+      "3040"
+     ],
+     "hidden_base": [
+      "3040"
+     ],
+     "hypothesis": "A high-cholesterol hinge: it stays at zero until cholesterol passes a level between 280 mg/dL and 300 mg/dL (probe sweep on a typical woman), then grows with cholesterol. Its one out-edge feeds the vessel gate of cholCaGate, where it makes the clean-arteries bonus shrink faster as cholesterol rises above that level, so very high cholesterol removes the bonus sooner. Self-probe (the same woman, no coloured vessels): the vessel gate falls from 1.64 at 240 mg/dL to 1.39 at 260 mg/dL and 1.14 at 280 mg/dL while the hinge is off, then, with the hinge on (0.32 and 0.76), to 0.68 at 300 mg/dL and 0.14 at 320 mg/dL: larger steps per equal cholesterol step. Its effect on predictions is small and fitted to few rows: the hinge is on for 46 training patients, but switching it off changes the prediction for 9 of them, because the vessel gate is open for 5 of them, 0 of whom have the outcome, and for the other affected rows the hinge is what keeps the gate closed; the training AUC moves from 0.9455 to 0.9452.",
+     "id": "ann_34",
+     "input_base": [
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "highCholHinge",
+     "parent": "cholCaGate",
+     "subgraph_nodes": [
+      "-9_c",
+      "3040"
+     ]
+    },
+    {
+     "canonical_name": "bpCholTerm",
+     "entry_nodes": [
+      "-8",
+      "-9_b"
+     ],
+     "exit_nodes": [
+      "2379"
+     ],
+     "hidden_base": [
+      "2379",
+      "3240"
+     ],
+     "hypothesis": "Resting blood pressure raises the predicted risk, slightly offset by cholesterol. Both of its units are on for every training patient (share 100% for the exit and 100% for the inner unit), so on the training data the part is a straight line in its two inputs: higher resting blood pressure raises its contribution and higher cholesterol lowers it. Its attached closed form matches the node to within 0.0025 on the training rows (rounding of the coefficients). Self-probe on the typical patient: through this part the contribution to the score rises from -0.57 at 100 mm Hg to 0.89 at 180 mm Hg, and the whole-model predicted risk from 19% to 51%; cholesterol moves the contribution the other way, from 0.22 at 180 mg/dL to -0.42 at 340 mg/dL. Cholesterol still raises the risk overall, through its larger direct term (0.68 per sd in directTerms, against this part's negative pull). Replacing the part by its training mean changes the training AUC from 0.9455 to 0.9434: it adds little to the ranking.",
+     "id": "ann_35",
+     "input_base": [
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "bpCholTerm",
+     "parent": "heartRisk",
+     "subgraph_nodes": [
+      "-8",
+      "-9_b",
+      "3240",
+      "2379"
+     ]
+    },
+    {
+     "canonical_name": "cholCaGate",
+     "entry_nodes": [
+      "-2_a",
+      "-10_a",
+      "-16",
+      "-9_c",
+      "-9_a",
+      "-22_a"
+     ],
+     "exit_nodes": [
+      "155_a",
+      "534"
+     ],
+     "hidden_base": [
+      "534"
+     ],
+     "hypothesis": "A \"clean arteries\" bonus, built serially from its two children. Its own unit, the vessel gate, lowers the score when fluoroscopy shows no coloured vessels; sexExangGate (its second copy) feeds the vessel gate and enlarges the bonus, cholesterol shrinks it, and highCholHinge makes it shrink faster at very high cholesterol. The part has two exits that both lower the score and are added at the output: sexExangGate's first copy and the vessel gate. The vessel gate is open for 118 training patients, whose observed rate is 19% against 68% for the rest; 108 of them have no coloured vessels (of the 141 training patients with none) and 10 have one or more, 6 of whom are women (a small regime: the bonus survives one coloured vessel when the low-risk-profile gate is wide open). Self-probe on the typical patient (a man without exercise angina, so the profile gate is nearly closed): the vessel gate is 0.22 with no coloured vessels and 0.00 with one, and with no vessels it falls from 0.96 at 180 mg/dL to 0.00 at 260 mg/dL. For a woman with the same other inputs it is larger and lasts longer: 1.64 at 240 mg/dL with no vessels, still 0.34 at that cholesterol with one vessel, and 0.00 with two. In the whole model, going from no coloured vessels to one raises the typical man's predicted risk from 29% to 83%: the direct ca term and the closing of this bonus act together. Switching the vessel gate off alone lowers the training AUC from 0.9455 to 0.9423; switching off the whole part (both exits) lowers it to 0.9312.",
+     "id": "ann_36",
+     "input_base": [
+      "-10",
+      "-16",
+      "-2",
+      "-22",
+      "-9"
+     ],
+     "kind": "composition",
+     "name": "cholCaGate",
+     "parent": "heartRisk",
+     "subgraph_nodes": [
+      "-9_a",
+      "-22_a",
+      "534"
+     ]
+    },
+    {
+     "canonical_name": "heartRisk",
+     "entry_nodes": [
+      "-1",
+      "-2_b",
+      "-4",
+      "-5",
+      "-7",
+      "-9_d",
+      "-10_b",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-20",
+      "-22_b",
+      "-24",
+      "-25",
+      "-26",
+      "-2_a",
+      "-10_a",
+      "-16",
+      "-9_c",
+      "-9_a",
+      "-22_a",
+      "-8",
+      "-9_b",
+      "-3",
+      "-6",
+      "-12",
+      "-14",
+      "-17",
+      "-21",
+      "-23"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The predicted probability of heart disease is the logistic function of a sum of parts: the additive core (directTerms), the blood-pressure term (bpCholTerm) and the two protective gates of cholCaGate (the low-risk-profile gate and the clean-arteries bonus), plus a bias. The additive core does most of the ranking; the gates pull the predicted risk down for patients without exercise-induced angina, strongly for women and for clean arteries. The model's training AUC is 0.946. The 64 training women without exercise angina have a mean predicted risk of 17% (observed rate 14%), with the two gates together contributing -2.83 to their score on average. Self-probe of the composition: a man with the high-risk answers the parts name (asymptomatic chest pain, two coloured vessels, a flat ST slope, exercise angina, a reversible thallium defect and ST depression, other inputs typical) has both gates closed (0.00 and 0.00) and a predicted risk of above 99%; a woman with the low-risk answers (non-anginal pain, no coloured vessels, an upsloping ST segment, no exercise angina, a normal scan, no ST depression) has both gates open (1.82 and 1.64) and a predicted risk of below 1%. The one-hot columns (sex:1, cp:3, restecg:0, restecg:2, exang:1, slope:3, thal:3) have no edge; the model reads those categories through the other levels' columns of the same variable, so they are entry nodes of this root with no effect of their own.",
+     "id": "ann_37",
+     "input_base": [
+      "-1",
+      "-10",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-18",
+      "-19",
+      "-2",
+      "-20",
+      "-21",
+      "-22",
+      "-23",
+      "-24",
+      "-25",
+      "-26",
+      "-3",
+      "-4",
+      "-5",
+      "-6",
+      "-7",
+      "-8",
+      "-9"
+     ],
+     "kind": "composition",
+     "name": "heartRisk",
+     "parent": null,
+     "subgraph_nodes": [
+      "0",
+      "-3",
+      "-6",
+      "-12",
+      "-14",
+      "-17",
+      "-21",
+      "-23"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.008958068929445062,
+   "compositional_coverage": 1.0,
+   "explanation_id": "e85102fe-b28f-4b7c-b1a6-26457933d443",
+   "function_preservation_max_abs_err": 2.220446049250313e-16,
+   "genome_id": "ea954f84-b362-4ea9-b065-b6c7c90ceab0",
+   "hidden_units": [
+    "155",
+    "2379",
+    "3040",
+    "3240",
+    "534"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 2,
+   "n_consolidate": 0,
+   "n_identity": 1,
+   "n_leaf": 4,
+   "n_operations": 38,
+   "n_rename": 26,
+   "n_splits": 5,
+   "structural_coverage": 1.0,
+   "train_rows": 242
+  },
+  "agent_source": "explaneat_v4",
+  "hand": {
+   "annotations": [
+    {
+     "canonical_name": "benign_profile_gate",
+     "entry_nodes": [
+      "-2_c",
+      "-10_c",
+      "-16_a"
+     ],
+     "exit_nodes": [
+      "155_a"
+     ],
+     "hidden_base": [
+      "155"
+     ],
+     "hypothesis": "Node 155_a computes a 'benign profile' gate: 155_a = ReLU(0.824*sex:0 + 1.109*exang:0 - 0.509*fbs:0 + 0.088). Activates for female patients (sex:0=1) with no exertional angina (exang:0=1); normal fasting glucose slightly attenuates. Output-facing copy of hidden node 155. Activation profile: active 70% / hard-zero 30% (verified). Reads out to output with weight -0.960, lowering predicted risk. Ablation: removing this readout drops test AUC 0.897->0.869 (-0.028) - the single largest nonlinear contribution to generalisation.",
+     "id": "ann_34",
+     "input_base": [
+      "-10",
+      "-16",
+      "-2"
+     ],
+     "kind": "leaf",
+     "name": "benign_profile_gate",
+     "parent": "heart_disease_risk_score",
+     "subgraph_nodes": [
+      "-2_c",
+      "-10_c",
+      "-16_a",
+      "155_a"
+     ]
+    },
+    {
+     "canonical_name": "benign_profile_gate_534path",
+     "entry_nodes": [
+      "-2_d",
+      "-10_d",
+      "-16_b"
+     ],
+     "exit_nodes": [
+      "155_b"
+     ],
+     "hidden_base": [
+      "155"
+     ],
+     "hypothesis": "Node 155_b computes the SAME benign-profile gate as 155_a (identical incoming weights and bias 0.088); it is the second copy of hidden node 155, routed into node 534 instead of the output. The benign signal is therefore encoded twice - once directly to the output (155_a) and once inside the 534 gate (155_b). 155_b enters 534 with weight +0.818; net path effect (+0.818)*(-0.884) = -0.72 per unit, same risk-lowering direction as the direct copy.",
+     "id": "ann_35",
+     "input_base": [
+      "-10",
+      "-16",
+      "-2"
+     ],
+     "kind": "leaf",
+     "name": "benign_profile_gate_534path",
+     "parent": "risk_aggregation_gate",
+     "subgraph_nodes": [
+      "-2_d",
+      "-10_d",
+      "-16_b",
+      "155_b"
+     ]
+    },
+    {
+     "canonical_name": "chol_threshold",
+     "entry_nodes": [
+      "-9_d"
+     ],
+     "exit_nodes": [
+      "3040"
+     ],
+     "hidden_base": [
+      "3040"
+     ],
+     "hypothesis": "Node 3040 = ReLU(1.052*chol - 0.864): a one-sided cholesterol threshold. Since cholesterol is z-normalised, this turns on only above ~0.82 SD above the mean. Activation profile: hard-zero 82.5% / active 17.5% (verified) - a sparse threshold detector. Feeds node 534 with -0.677; net path effect +0.60 per unit (high cholesterol raises predicted risk). This is the sub-unit that lets cholesterol act as a risk factor only above a level rather than linearly - but it sits inside the 534 gate, which the ablation shows contributes nothing on test.",
+     "id": "ann_36",
+     "input_base": [
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "chol_threshold",
+     "parent": "risk_aggregation_gate",
+     "subgraph_nodes": [
+      "-9_d",
+      "3040"
+     ]
+    },
+    {
+     "canonical_name": "restbp_chol_interaction",
+     "entry_nodes": [
+      "-8",
+      "-9_c"
+     ],
+     "exit_nodes": [
+      "2379"
+     ],
+     "hidden_base": [
+      "2379",
+      "3240"
+     ],
+     "hypothesis": "Subgraph {trestbps, chol_c, 3240, 2379}: a near-linear resting-blood-pressure signal. 3240 = ReLU(0.978*trestbps + 3.4) is always-on (100% active, verified) - a linear pass-through, not a gate. 2379 = ReLU(0.931*3240 - 0.529*chol_c - 0.754) simplifies to ReLU(0.911*trestbps - 0.529*chol_c + 2.41), near-always-on. Reads out to output with +0.364 (higher resting BP raises risk). Ablation: removing this readout drops test AUC 0.897->0.885 (-0.012) - a modest but real generalising contribution.",
+     "id": "ann_37",
+     "input_base": [
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "restbp_chol_interaction",
+     "parent": "heart_disease_risk_score",
+     "subgraph_nodes": [
+      "-8",
+      "-9_c",
+      "3240",
+      "2379"
+     ]
+    },
+    {
+     "canonical_name": "risk_aggregation_gate",
+     "entry_nodes": [
+      "-22_b",
+      "-9_b"
+     ],
+     "exit_nodes": [
+      "534"
+     ],
+     "hidden_base": [
+      "534"
+     ],
+     "hypothesis": "Node 534 = ReLU(0.818*[benign_profile_gate_534path] - 0.677*[chol_threshold] - 1.155*ca - 0.592*chol - 0.761): the model's most elaborate unit, a genuine ReLU gate (hard-zero 53.5% verified) composing four risk signals - vessel count (ca), a cholesterol copy, the cholesterol threshold (3040), and the redundant benign-profile copy (155_b). Net per-unit output effects: ca +1.02, chol +0.52, chol_threshold +0.60, benign -0.72; when the benign signal is strong the whole block is clipped off together. KEY ABLATION RESULT: disabling 534's readout changes test AUC only 0.897->0.899 (+0.002) while train drops 0.946->0.942 - i.e. this showpiece unit is essentially train-only and does not generalise. Signs match cardiology but the structure is fit to the 242 training cases.",
+     "id": "ann_38",
+     "input_base": [
+      "-22",
+      "-9"
+     ],
+     "kind": "composition",
+     "name": "risk_aggregation_gate",
+     "parent": "heart_disease_risk_score",
+     "subgraph_nodes": [
+      "-22_b",
+      "-9_b",
+      "534"
+     ]
+    },
+    {
+     "canonical_name": "heart_disease_risk_score",
+     "entry_nodes": [
+      "-1",
+      "-4",
+      "-5",
+      "-7",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-20",
+      "-24",
+      "-25",
+      "-26",
+      "-22_a",
+      "-9_a",
+      "-2_a",
+      "-10_a",
+      "-3",
+      "-6",
+      "-12",
+      "-14",
+      "-17",
+      "-21",
+      "-23"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Root: y0 = ReLU(bias 0.318 + linear core + 3 nonlinear pathways). (1) DIRECT LINEAR CORE of 17 inputs to the output - ca (largest, +2.03), cp:4 (+1.21), slope:2, chol, cp:2, oldpeak push risk up; sex:0 (-0.71), slope:1, thalach push down. By SHAP the top drivers are ca, cp:4, sex:0, slope:2, chol. (2) benign_profile_gate (155_a, -0.96) lowers risk for females without exertional angina. (3) restbp_chol_interaction (2379, +0.364). (4) risk_aggregation_gate (534, -0.884), the elaborate composed unit. 7 features unused. PERFORMANCE: train AUC 0.946 / test 0.897. ABLATION LADDER (test AUC, baseline 0.897): linear-core only 0.860 (nonlinearity buys +0.037); remove benign gate -0.028; remove restbp -0.012; remove 534 gate +0.002. So the two simple gates (benign, restbp) carry all the generalising benefit; the elaborate 534 aggregation gate is train-only. The benign signal is redundantly encoded twice (155_a direct + 155_b inside 534).",
+     "id": "ann_39",
+     "input_base": [
+      "-1",
+      "-10",
+      "-11",
+      "-12",
+      "-13",
+      "-14",
+      "-15",
+      "-17",
+      "-18",
+      "-19",
+      "-2",
+      "-20",
+      "-21",
+      "-22",
+      "-23",
+      "-24",
+      "-25",
+      "-26",
+      "-3",
+      "-4",
+      "-5",
+      "-6",
+      "-7",
+      "-9"
+     ],
+     "kind": "composition",
+     "name": "heart_disease_risk_score",
+     "parent": null,
+     "subgraph_nodes": [
+      "-1",
+      "-4",
+      "-5",
+      "-7",
+      "-11",
+      "-13",
+      "-15",
+      "-18",
+      "-19",
+      "-20",
+      "-24",
+      "-25",
+      "-26",
+      "-22_a",
+      "-9_a",
+      "-2_a",
+      "-10_a",
+      "-3",
+      "-6",
+      "-12",
+      "-14",
+      "-17",
+      "-21",
+      "-23",
+      "0"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.008244855863115852,
+   "compositional_coverage": 1.0,
+   "explanation_id": "a03ebc86-a14d-4860-9eb6-29f040d16633",
+   "function_preservation_max_abs_err": 2.220446049250313e-16,
+   "genome_id": "9022a9eb-ecf9-41ba-b138-28ed4d131c9d",
+   "hidden_units": [
+    "155",
+    "2379",
+    "3040",
+    "3240",
+    "534"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 2,
+   "n_consolidate": 0,
+   "n_identity": 0,
+   "n_leaf": 4,
+   "n_operations": 40,
+   "n_rename": 26,
+   "n_splits": 8,
+   "structural_coverage": 1.0,
+   "train_rows": 242
+  },
+  "hand_source": "explaneat_dev",
+  "matching": {
+   "agent_only": [
+    {
+     "held_by": [
+      {
+       "kind": "leaf",
+       "name": "benign_profile_gate",
+       "shared": [
+        "-10",
+        "-2"
+       ]
+      },
+      {
+       "kind": "leaf",
+       "name": "benign_profile_gate_534path",
+       "shared": [
+        "-10",
+        "-2"
+       ]
+      },
+      {
+       "kind": "leaf",
+       "name": "chol_threshold",
+       "shared": [
+        "-9"
+       ]
+      },
+      {
+       "kind": "leaf",
+       "name": "restbp_chol_interaction",
+       "shared": [
+        "-9"
+       ]
+      },
+      {
+       "kind": "composition",
+       "name": "risk_aggregation_gate",
+       "shared": [
+        "-22",
+        "-9"
+       ]
+      },
+      {
+       "kind": "composition",
+       "name": "heart_disease_risk_score",
+       "shared": [
+        "-1",
+        "-10",
+        "-11",
+        "-13",
+        "-15",
+        "-18",
+        "-19",
+        "-2",
+        "-20",
+        "-22",
+        "-24",
+        "-25",
+        "-26",
+        "-4",
+        "-5",
+        "-7",
+        "-9"
+       ]
+      }
+     ],
+     "name": "directTerms"
+    }
+   ],
+   "hand_only": [],
+   "pairs": [
+    {
+     "agent": "sexExangGate",
+     "agent_only": [],
+     "hand": "benign_profile_gate",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "155"
+     ]
+    },
+    {
+     "agent": "sexExangGate",
+     "agent_only": [],
+     "hand": "benign_profile_gate_534path",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "155"
+     ]
+    },
+    {
+     "agent": "highCholHinge",
+     "agent_only": [],
+     "hand": "chol_threshold",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "3040"
+     ]
+    },
+    {
+     "agent": "bpCholTerm",
+     "agent_only": [],
+     "hand": "restbp_chol_interaction",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "2379",
+      "3240"
+     ]
+    }
+   ]
+  }
+ },
+ "monk2-paper-v4": {
+  "agent": {
+   "annotations": [
+    {
+     "canonical_name": "too_many_firsts_veto",
+     "entry_nodes": [
+      "-1",
+      "-12",
+      "-4_b",
+      "-7_b",
+      "-8_b",
+      "-9_b",
+      "-16_b",
+      "-17_b"
+     ],
+     "exit_nodes": [
+      "21"
+     ],
+     "hidden_base": [
+      "21"
+     ],
+     "hypothesis": "The MONK-2 target is whether two of the six attributes sit at their first value (value 1). This unit adds up the first-value indicators of a1, a2, a3, a4, a5 and a6 (a3 and a6 have two levels, so their large negative weight on level 2 works as a positive weight on level 1), and its negative bias keeps it off until the count passes two. On the training split it is on for 143 rows, and they are the 143 rows with three or more first values (share on: 100%); it is on for 0 rows with fewer than three first values, and off for 0 rows with three or more. Its output weight is negative, so through this part it adds -42.8 logits to the score on average over the 143 rows it acts on, which vetoes a positive prediction: the outcome rate in those rows is 0%. Self-probe: with a1 and a2 at value 1 and the other attributes at value 2 the unit is at 0.0 and the predicted probability is 0.87; setting a3 to 1 as well (three first values) turns it on at 3.04, its contribution is -22.3 logits and the probability falls to 6.7e-08. Switching the part off flips 143 training predictions and lowers the AUC from 1.000 to 0.384. The closed form (attached) rounds the weights to three significant figures and is off by up to 0.014 on the unit's value.",
+     "id": "ann_24",
+     "input_base": [
+      "-1",
+      "-12",
+      "-16",
+      "-17",
+      "-4",
+      "-7",
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "too_many_firsts_veto",
+     "parent": "monk2_exactly_two_firsts",
+     "subgraph_nodes": [
+      "-1",
+      "-12",
+      "-4_b",
+      "-7_b",
+      "-8_b",
+      "-9_b",
+      "-16_b",
+      "-17_b",
+      "21"
+     ]
+    },
+    {
+     "canonical_name": "silent_a2_unit",
+     "entry_nodes": [
+      "-6"
+     ],
+     "exit_nodes": [
+      "673"
+     ],
+     "hidden_base": [
+      "673"
+     ],
+     "hypothesis": "A ReLU unit fed by the a2:3 indicator alone, with a small positive weight and a larger negative bias, so it stays switched off: in the self-probe with a2 at 3 (its strongest input) its pre-activation is -0.50 and its value 0. It is on for 0 of the 345 training rows, and switching it off changes 0 training predictions (mean change in probability 0, AUC 1.000 with and 1.000 without). It is a dead unit, left over from evolution, and takes no part in the rule the model computes. Its closed form is attached (error 0).",
+     "id": "ann_25",
+     "input_base": [
+      "-6"
+     ],
+     "kind": "leaf",
+     "name": "silent_a2_unit",
+     "parent": "monk2_exactly_two_firsts",
+     "subgraph_nodes": [
+      "-6",
+      "673"
+     ]
+    },
+    {
+     "canonical_name": "firsts_count_score",
+     "entry_nodes": [
+      "-2",
+      "-3",
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-4_a",
+      "-7_a",
+      "-8_a",
+      "-9_a",
+      "-16_a",
+      "-17_a"
+     ],
+     "exit_nodes": [
+      "identity_0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The twelve direct edges from the inputs to the output, gathered at identity_0, form a linear score that rises by a few logits for each attribute at its first value (value 1). Self-probe: from a case with every attribute at value 2 (part value -8.83), setting a single attribute to 1 raises the part to -4.96 for a1, -4.72 for a2, -4.87 for a3, -5.77 for a4, -5.48 for a5 and -4.92 for a6, with the veto still off. A second first value lifts the prediction over one half: with a1 at 1, moving a2 from 2 to 1 raises the part from -4.96 to -0.85 and the predicted probability from 0.10 to 0.87, while a2 at 3 gives 0.10, as at 2. Averaged over training rows, through this part the score is -5.55 logits for the 89 rows with at most one first value, -0.93 for the 113 rows with two, and 4.19 for the 143 rows with three or more. So the score alone keeps climbing past two first values; it separates two from fewer, and the veto handles more. Replacing it by its training mean flips 89 training predictions and lowers the AUC to 0.808. The linear closed form is attached; with rounded weights it is off by up to 0.023 logits.",
+     "id": "ann_26",
+     "input_base": [
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-2",
+      "-3",
+      "-4",
+      "-7",
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "firsts_count_score",
+     "parent": "monk2_exactly_two_firsts",
+     "subgraph_nodes": [
+      "-2",
+      "-3",
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-4_a",
+      "-7_a",
+      "-8_a",
+      "-9_a",
+      "-16_a",
+      "-17_a",
+      "identity_0"
+     ]
+    },
+    {
+     "canonical_name": "monk2_exactly_two_firsts",
+     "entry_nodes": [
+      "21",
+      "673",
+      "identity_0",
+      "-5",
+      "-11"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The output is a sigmoid of its bias plus the count score minus a large multiple of the veto (the silent a2 unit adds nothing: it is on for 0 training rows). Whole model: over every one of the 432 combinations of the six attributes, the model predicts the positive class (probability at least one half) when the number of attributes at their first value is two, and the negative class for any other number, with agreement 100% (0 cases where the rule says yes and the model no, 0 the other way). This is the MONK-2 target concept. The mean predicted probability over those combinations is 0.0042 with no first value, 0.15 with one, 0.81 with two, and 0.0001 with three. How the children combine: they are added in the logit. The score alone gives a second first value enough to cross the line, and it would keep rising with more; the veto switches on at three first values and outweighs it, so the prediction peaks at two. On the training split the model's accuracy is 100%; switching the veto off lowers training accuracy to 58.6% and switching the score to its mean lowers it to 74.2%. Self-probe: the rule check over all combinations above, and the probe in which a third first value (a3) takes the probability from 0.87 to 6.7e-08.",
+     "id": "ann_27",
+     "input_base": [
+      "-11",
+      "-5"
+     ],
+     "kind": "composition",
+     "name": "monk2_exactly_two_firsts",
+     "parent": null,
+     "subgraph_nodes": [
+      "-5",
+      "-11",
+      "0"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.022928660186584793,
+   "compositional_coverage": 1.0,
+   "explanation_id": "3a009164-ef4c-4918-8ab9-aef69604f669",
+   "function_preservation_max_abs_err": 3.3306690738754696e-16,
+   "genome_id": "03159351-2e5e-4808-b40a-04419e8093c3",
+   "hidden_units": [
+    "21",
+    "673"
+   ],
+   "hierarchy_complete": true,
+   "n_composition": 1,
+   "n_consolidate": 0,
+   "n_identity": 1,
+   "n_leaf": 3,
+   "n_operations": 28,
+   "n_rename": 17,
+   "n_splits": 6,
+   "structural_coverage": 1.0,
+   "train_rows": 345
+  },
+  "agent_source": "explaneat_v4",
+  "hand": {
+   "annotations": [
+    {
+     "canonical_name": "inert_unit_a23",
+     "entry_nodes": [
+      "-6"
+     ],
+     "exit_nodes": [
+      "673"
+     ],
+     "hidden_base": [
+      "673"
+     ],
+     "hypothesis": "An inert unit. The node computes ReLU(0.443 * z(a2:3) - 1.118), and z(a2:3) takes only two values (approximately -0.72 and +1.39), giving maximum pre-activation approximately -0.50 < 0. The unit therefore outputs exactly zero on every input in the domain, and its -2.87 readout to the output contributes nothing. Structurally present, functionally absent: unearned structure that survived selection because nothing priced it.",
+     "id": "ann_1",
+     "input_base": [
+      "-6"
+     ],
+     "kind": "leaf",
+     "name": "inert_unit_a23",
+     "parent": "exactly_two_of_six",
+     "subgraph_nodes": [
+      "-6",
+      "673"
+     ]
+    },
+    {
+     "canonical_name": "count_gate_atleast3",
+     "entry_nodes": [
+      "-1",
+      "-4_a",
+      "-7_a",
+      "-8_a",
+      "-9_a",
+      "-12",
+      "-16_a",
+      "-17_a"
+     ],
+     "exit_nodes": [
+      "21"
+     ],
+     "hidden_base": [
+      "21"
+     ],
+     "hypothesis": "An at-least-three-of-six detector. The unit aggregates the six MONK-2 rule indicators (attribute takes its first value): a1:1, a2:1, a4:1, a5:1 enter directly with positive weights; the binary attributes a3 and a6 enter via their complements a3:2, a6:2 with strongly negative weights, which is the same signal inverted. In indicator terms the pre-activation is a near-uniform weighted count (per-indicator coefficients 4.49 to 7.07) minus 14.86: the largest possible two-indicator sum leaves it at -1.82 (off), the smallest possible three-indicator sum reaches +1.26 (on). The unit therefore fires if and only if at least three of the six rule indicators are active, over all 64 indicator patterns.",
+     "id": "ann_8",
+     "input_base": [
+      "-1",
+      "-12",
+      "-16",
+      "-17",
+      "-4",
+      "-7",
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "count_gate_atleast3",
+     "parent": "exactly_two_of_six",
+     "subgraph_nodes": [
+      "-1",
+      "-4_a",
+      "-7_a",
+      "-8_a",
+      "-9_a",
+      "-12",
+      "-16_a",
+      "-17_a",
+      "21"
+     ]
+    },
+    {
+     "canonical_name": "linear_count_ramp",
+     "entry_nodes": [
+      "-2",
+      "-3",
+      "-4_b",
+      "-7_b",
+      "-8_b",
+      "-9_b",
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-16_b",
+      "-17_b"
+     ],
+     "exit_nodes": [
+      "id_linear"
+     ],
+     "hidden_base": [],
+     "hypothesis": "A linear count ramp. Evaluated per attribute, the direct connections contribute a positive amount when the attribute takes its first value (a1 +2.56, a2 +2.73, a3 +1.93, a4 +1.69, a5 +2.63, a6 +1.91) and a negative amount otherwise (between -0.02 and -2.03, with small within-attribute variation, e.g. a1=2 vs a1=3 differ by 0.18). The sum therefore rises approximately linearly with the number of active rule indicators; together with the output bias, it crosses zero between one and two active indicators, forming the lower edge of the model's response peak.",
+     "id": "ann_9",
+     "input_base": [
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-2",
+      "-3",
+      "-4",
+      "-7",
+      "-8",
+      "-9"
+     ],
+     "kind": "leaf",
+     "name": "linear_count_ramp",
+     "parent": "exactly_two_of_six",
+     "subgraph_nodes": [
+      "-2",
+      "-3",
+      "-4_b",
+      "-7_b",
+      "-8_b",
+      "-9_b",
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-16_b",
+      "-17_b",
+      "id_linear"
+     ]
+    },
+    {
+     "canonical_name": "exactly_two_of_six",
+     "entry_nodes": [
+      "21",
+      "id_linear",
+      "673"
+     ],
+     "exit_nodes": [
+      "0"
+     ],
+     "hidden_base": [],
+     "hypothesis": "The output composes the three children additively under a final ReLU: score = ReLU(2.716 + Ramp - 7.339*Gate - 2.874*Inert), with Inert identically zero. The ramp crosses the decision boundary between one and two active rule indicators, forming the lower edge of a response peak; when a third indicator activates, the gate fires and its -7.34-weighted readout overwhelms the ramp's rise, forming the upper edge. The model therefore scores positive exactly when two of the six indicators are active: a peak at count two realised by one linear ramp plus a single at-least-three gate under the output threshold - more parsimonious than the textbook two-gate bump construction. Extensionally equal to the MONK-2 rule (exactly two of {a1=1..a6=1}) on all 432 possible inputs.",
+     "id": "ann_10",
+     "input_base": [],
+     "kind": "composition",
+     "name": "exactly_two_of_six",
+     "parent": null,
+     "subgraph_nodes": [
+      "0"
+     ]
+    },
+    {
+     "canonical_name": "pruned_inputs",
+     "entry_nodes": [
+      "-5",
+      "-11"
+     ],
+     "exit_nodes": [
+      "-5",
+      "-11"
+     ],
+     "hidden_base": [],
+     "hypothesis": "Feature exclusion by elimination. Inputs a2:2 and a4:3 carry no enabled connections: deletion mutations severed them and selection never restored them. The model provably does not consult these features - their values cannot influence any node. For the MONK-2 rule both are redundant given their siblings: a2:2 is implied by a2:1 and a2:3 under one-hot encoding, and a4:3 by a4:1 and a4:2.",
+     "id": "ann_11",
+     "input_base": [
+      "-11",
+      "-5"
+     ],
+     "kind": "leaf",
+     "name": "pruned_inputs",
+     "parent": null,
+     "subgraph_nodes": [
+      "-5",
+      "-11"
+     ]
+    }
+   ],
+   "closed_form_max_abs_err": 0.022928660186584793,
+   "compositional_coverage": 1.0,
+   "explanation_id": "d6ff7ca0-6806-45b6-b397-592a2518230e",
+   "function_preservation_max_abs_err": 3.3306690738754696e-16,
+   "genome_id": "23dde0fa-a635-4974-91aa-c05266ea0747",
+   "hidden_units": [
+    "21",
+    "673"
+   ],
+   "hierarchy_complete": false,
+   "n_composition": 1,
+   "n_consolidate": 0,
+   "n_identity": 1,
+   "n_leaf": 4,
+   "n_operations": 33,
+   "n_rename": 21,
+   "n_splits": 6,
+   "structural_coverage": 1.0,
+   "train_rows": 345
+  },
+  "hand_source": "explaneat_dev",
+  "matching": {
+   "agent_only": [],
+   "hand_only": [
+    {
+     "held_by": [
+      {
+       "kind": "composition",
+       "name": "monk2_exactly_two_firsts",
+       "shared": [
+        "-11",
+        "-5"
+       ]
+      }
+     ],
+     "name": "pruned_inputs"
+    }
+   ],
+   "pairs": [
+    {
+     "agent": "silent_a2_unit",
+     "agent_only": [],
+     "hand": "inert_unit_a23",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "673"
+     ]
+    },
+    {
+     "agent": "too_many_firsts_veto",
+     "agent_only": [],
+     "hand": "count_gate_atleast3",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "hidden",
+     "relation": "same units",
+     "shared": [
+      "21"
+     ]
+    },
+    {
+     "agent": "firsts_count_score",
+     "agent_only": [],
+     "hand": "linear_count_ramp",
+     "hand_only": [],
+     "jaccard": 1.0,
+     "on": "inputs",
+     "relation": "same units",
+     "shared": [
+      "-10",
+      "-13",
+      "-14",
+      "-15",
+      "-16",
+      "-17",
+      "-2",
+      "-3",
+      "-4",
+      "-7",
+      "-8",
+      "-9"
+     ]
+    }
+   ]
+  }
+ }
+}

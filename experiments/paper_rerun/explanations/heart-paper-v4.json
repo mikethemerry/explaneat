@@ -1,0 +1,114 @@
+{
+  "label": "heart-paper-v4",
+  "genome_id": "ea954f84-b362-4ea9-b065-b6c7c90ceab0",
+  "protocol_version": "v4",
+  "start": "2026-11-27T14:47:58+13:00",
+  "end": "2026-11-27T15:00:13+13:00",
+  "structural_coverage": 1.0,
+  "compositional_coverage": 1.0,
+  "full_coverage": true,
+  "within_budget": true,
+  "n_leaf_annotations": 4,
+  "n_composition_annotations": 2,
+  "n_splits": 5,
+  "n_identity_nodes": 1,
+  "hidden_nodes": 5,
+  "hidden_nodes_single_leaf_no_split": 3,
+  "hidden_nodes_in_any_annotation": 5,
+  "hierarchy_complete": true,
+  "function_preservation_max_abs_err": 2.220446049250313e-16,
+  "closed_form_max_abs_err": 0.008958068929445062,
+  "summary": "This Heart Disease model (training AUC 0.946) is mostly an additive score with two protective gates. The additive core does most of the ranking: replacing it by its mean drops the training AUC to 0.772; its largest direct terms are the number of coloured vessels, asymptomatic chest pain, a flat ST slope, being male, atypical angina, cholesterol and ST depression. A low-risk-profile gate opens for every one of the 160 training patients without exercise-induced angina and for 5 women with exercise angina and high fasting sugar; it is large for women (predicted risk 1% for a typical woman without exercise angina against 29% for the typical man) and, against clinical expectation, for high fasting sugar. A clean-arteries bonus is open for 118 patients, 108 of whom have no coloured vessels; the profile gate enlarges it and cholesterol shrinks it, faster above a high-cholesterol hinge that changes 9 predictions. Resting blood pressure raises the risk through an always-on linear term (typical patient: 19% at 100 mm Hg, 51% at 180 mm Hg). Worth checking: high fasting sugar and a fixed thallium defect (15 training patients) both lower the predicted risk.",
+  "summary_template": "This Heart Disease model (training AUC {{q:q_193f696f02.auc_roc|.3f}}) is mostly an additive score with two protective gates. The additive core does most of the ranking: replacing it by its mean drops the training AUC to {{q:q_0813ba472d.data.auc_without|.3f}}; its largest direct terms are the number of coloured vessels, asymptomatic chest pain, a flat ST slope, being male, atypical angina, cholesterol and ST depression. A low-risk-profile gate opens for every one of the {{q:q_60d4fe94ad.subgroup.n}} training patients without exercise-induced angina and for {{q:q_442c2d74db.subgroup.n}} women with exercise angina and high fasting sugar; it is large for women (predicted risk {{q:q_6966d357f9.rows[0].risk|pct}} for a typical woman without exercise angina against {{q:q_180541b573.rows[0].risk|pct}} for the typical man) and, against clinical expectation, for high fasting sugar. A clean-arteries bonus is open for {{q:q_a9890b4c6c.subgroup.n}} patients, {{q:q_4c5bb04e60.subgroup.n}} of whom have no coloured vessels; the profile gate enlarges it and cholesterol shrinks it, faster above a high-cholesterol hinge that changes {{q:q_bbf4704552.data.n_affected}} predictions. Resting blood pressure raises the risk through an always-on linear term (typical patient: {{q:q_0ca9ad1563.rows[0].risk|pct}} at {{q:q_0ca9ad1563.rows[0].inputs.trestbps}}, {{q:q_0ca9ad1563.rows[4].risk|pct}} at {{q:q_0ca9ad1563.rows[4].inputs.trestbps}}). Worth checking: high fasting sugar and a fixed thallium defect ({{q:q_561c7aabbc.subgroup.n}} training patients) both lower the predicted risk.",
+  "resisted": "No part resisted explanation. The high-cholesterol hinge is explained but fitted to few rows: it changes 9 training predictions. The direct terms are described as an additive score; the protective direction of a fixed thallium defect (15 rows) and the protective effect of high fasting sugar through the profile gate have no clinical reading here.",
+  "resisted_template": "No part resisted explanation. The high-cholesterol hinge is explained but fitted to few rows: it changes {{q:q_bbf4704552.data.n_affected}} training predictions. The direct terms are described as an additive score; the protective direction of a fixed thallium defect ({{q:q_561c7aabbc.subgroup.n}} rows) and the protective effect of high fasting sugar through the profile gate have no clinical reading here.",
+  "recheck_summary": {
+    "ran_at": "2026-11-27T02:00:03+00:00",
+    "recheck_version": 3,
+    "mismatch": 0,
+    "needs_review": 0,
+    "warn": 0,
+    "mismatches": [],
+    "needs_review_items": [],
+    "unchecked_freetext_sentences": 31,
+    "provenance": {
+      "templated_texts": 48,
+      "queries": 41
+    },
+    "complete_ok": true,
+    "rule": "an explanation cannot be marked complete with an unresolved mismatch; answer every needs_review item (fix it or say why it is not an error)"
+  },
+  "recheck_notes": "Recheck v3: 0 mismatch, 0 needs_review, complete_ok true. The 31 unchecked free-text sentences are qualitative wording (part roles, directions) without stated numbers; every stated number is a placeholder to one of 41 stored queries, each re-read with get_query in the number audit (population, quantity and path checked).",
+  "tool_bugs": "None blocking. Notes: (1) query_probe accepts at most two sweeps, so the 2x2x2 sex/exang/fbs grid was probed as two calls with sex set. (2) A leaf cannot take another annotation's exit as an entry (validator: node already covered), so the vessel gate (node 534, fed by sexExangGate and highCholHinge) is owned directly by the composition cholCaGate rather than by its own leaf. (3) After add_identity_node on the output, query_ablate(direct=true) reports zero root direct edges; the direct-edge weights were read with query_ablate(edges=[...->identity_0]).",
+  "accuracy": {
+    "open_findings": 0,
+    "numbers": 147,
+    "provenance_backed": 147,
+    "allow_listed": 0,
+    "scope_mismatch": 0,
+    "formulas": {
+      "exact": 0,
+      "approx_with_tolerance": 1,
+      "other": 0
+    },
+    "audit": {
+      "references": 147,
+      "checked": 147,
+      "distinct_queries_checked": 41
+    },
+    "self_probe": {
+      "parts": [
+        "directTerms",
+        "sexExangGate",
+        "highCholHinge",
+        "bpCholTerm",
+        "cholCaGate",
+        "heartRisk"
+      ],
+      "refuted_and_fixed": []
+    },
+    "restatements": 0
+  },
+  "verified_by_orchestrator": {
+    "structural_coverage": 1.0,
+    "compositional_coverage": 1.0,
+    "hierarchy": {
+      "n_annotations": 6,
+      "roots": [
+        "heartRisk"
+      ],
+      "single_root": true,
+      "root_contains_outputs": true,
+      "all_under_root": true,
+      "complete": true
+    },
+    "function_preservation_max_abs_err": 2.220446049250313e-16,
+    "closed_form_max_abs_err": 0.008958068929445062,
+    "numeric_max_abs_err": 2.1094237467877974e-15,
+    "op_counts": {
+      "rename_node": 26,
+      "add_identity_node": 1,
+      "split_node": 5,
+      "annotate": 6
+    },
+    "full_coverage": true,
+    "agrees_with_agent": true,
+    "recheck_summary": {
+      "ran_at": "2026-11-27T02:00:37+00:00",
+      "recheck_version": 3,
+      "mismatch": 0,
+      "needs_review": 0,
+      "warn": 0,
+      "mismatches": [],
+      "needs_review_items": [],
+      "unchecked_freetext_sentences": 31,
+      "provenance": {
+        "templated_texts": 48,
+        "queries": 41
+      },
+      "complete_ok": true,
+      "rule": "an explanation cannot be marked complete with an unresolved mismatch; answer every needs_review item (fix it or say why it is not an error)"
+    },
+    "complete_ok": true
+  }
+}

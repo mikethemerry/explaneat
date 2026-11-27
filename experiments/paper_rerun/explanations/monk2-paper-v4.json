@@ -1,0 +1,102 @@
+{
+  "label": "monk2-paper-v4",
+  "genome_id": "03159351-2e5e-4808-b40a-04419e8093c3",
+  "protocol_version": "v4",
+  "start": "2026-11-27T14:47:58+13:00",
+  "end": "2026-11-27T14:56:44+13:00",
+  "structural_coverage": 1.0,
+  "compositional_coverage": 1.0,
+  "full_coverage": true,
+  "within_budget": true,
+  "n_leaf_annotations": 3,
+  "n_composition_annotations": 1,
+  "n_splits": 6,
+  "n_identity_nodes": 1,
+  "hidden_nodes": 2,
+  "hidden_nodes_single_leaf_no_split": 2,
+  "hidden_nodes_in_any_annotation": 2,
+  "hierarchy_complete": true,
+  "function_preservation_max_abs_err": 3.3306690738754696e-16,
+  "closed_form_max_abs_err": 0.022928660186584793,
+  "summary": "The network computes the MONK-2 concept, \"two of the six attributes are at their first value\": over every one of the 432 combinations of attribute values its prediction agrees with that rule (100%), and its training accuracy is 100%. It does this with two working parts added in the logit. A linear count score made of the direct edges rises for each attribute at its first value, enough that two first values lift the predicted probability over one half (from 0.10 to 0.87 in the probe). A single hidden ReLU unit, the veto, adds up the same first-value indicators and switches on for the 143 training rows with three or more first values (share on 100%; on for 0 rows with fewer), adding -42.8 logits on average there, which turns those predictions negative. A second hidden unit, fed by a2 at its third level, is on for 0 training rows and adds nothing.",
+  "summary_template": "The network computes the MONK-2 concept, \"two of the six attributes are at their first value\": over every one of the {{q:q_5ecd4f1152.rule.n|d}} combinations of attribute values its prediction agrees with that rule ({{q:q_5ecd4f1152.rule.agreement|.0%}}), and its training accuracy is {{q:q_d894081629.accuracy|.0%}}. It does this with two working parts added in the logit. A linear count score made of the direct edges rises for each attribute at its first value, enough that two first values lift the predicted probability over one half (from {{q:q_251f786ce5.rows[0].risk|.2f}} to {{q:q_251f786ce5.rows[1].risk|.2f}} in the probe). A single hidden ReLU unit, the veto, adds up the same first-value indicators and switches on for the {{q:q_51484daf8d.subgroup.n|d}} training rows with three or more first values (share on {{q:q_51484daf8d.subgroup.parts.ann_24.share_acts_on|.0%}}; on for {{q:q_fb6e2d0409.subgroup.n|d}} rows with fewer), adding {{q:q_51484daf8d.subgroup.parts.ann_24.mean_contribution|.1f}} logits on average there, which turns those predictions negative. A second hidden unit, fed by a2 at its third level, is on for {{q:q_7aa9ebec5e.subgroup.n|d}} training rows and adds nothing.",
+  "resisted": "No part resisted explanation.",
+  "resisted_template": "No part resisted explanation.",
+  "recheck_summary": {
+    "mismatch": 0,
+    "needs_review": 0,
+    "needs_review_items": [],
+    "unchecked_freetext_sentences": 32,
+    "complete_ok": true
+  },
+  "recheck_notes": "Recheck v3: 0 mismatches, 0 needs_review; 32 free-text sentences carry no numbers to check (descriptive sentences and self-probe framing). All 20 referenced queries were re-read with get_query in the number audit.",
+  "tool_bugs": "get_formula on the direct-edge leaf (12 linear terms) returned latex null and tractable false without force; force=true returned the formula. A composition annotation must list only its new nodes in subgraph_nodes (children's exits as entries); listing child nodes is refused as already covered.",
+  "accuracy": {
+    "open_findings": 0,
+    "numbers": 103,
+    "provenance_backed": 88,
+    "allow_listed": 15,
+    "scope_mismatch": 0,
+    "formulas": {
+      "exact": 0,
+      "approx_with_tolerance": 4,
+      "other": 0
+    },
+    "audit": {
+      "references": 88,
+      "checked": 88
+    },
+    "self_probe": {
+      "parts": [
+        "too_many_firsts_veto",
+        "silent_a2_unit",
+        "firsts_count_score",
+        "monk2_exactly_two_firsts"
+      ],
+      "refuted_and_fixed": []
+    },
+    "restatements": 0
+  },
+  "verified_by_orchestrator": {
+    "structural_coverage": 1.0,
+    "compositional_coverage": 1.0,
+    "hierarchy": {
+      "n_annotations": 4,
+      "roots": [
+        "monk2_exactly_two_firsts"
+      ],
+      "single_root": true,
+      "root_contains_outputs": true,
+      "all_under_root": true,
+      "complete": true
+    },
+    "function_preservation_max_abs_err": 3.3306690738754696e-16,
+    "closed_form_max_abs_err": 0.022928660186584793,
+    "numeric_max_abs_err": 3.552713678800501e-15,
+    "op_counts": {
+      "rename_node": 17,
+      "split_node": 6,
+      "add_identity_node": 1,
+      "annotate": 4
+    },
+    "full_coverage": true,
+    "agrees_with_agent": true,
+    "recheck_summary": {
+      "ran_at": "2026-11-27T01:57:54+00:00",
+      "recheck_version": 3,
+      "mismatch": 0,
+      "needs_review": 0,
+      "warn": 0,
+      "mismatches": [],
+      "needs_review_items": [],
+      "unchecked_freetext_sentences": 32,
+      "provenance": {
+        "templated_texts": 25,
+        "queries": 20
+      },
+      "complete_ok": true,
+      "rule": "an explanation cannot be marked complete with an unresolved mismatch; answer every needs_review item (fix it or say why it is not an error)"
+    },
+    "complete_ok": true
+  }
+}
