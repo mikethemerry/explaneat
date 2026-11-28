@@ -6,6 +6,8 @@ Writes:
 - union_summary.csv: per condition over the ten unions: test AUC median / range; for each
   reference (best seed, ensemble, sham, base recipient) the median paired delta, the sign
   counts, a two-sided sign test and how many CIs lie above / below 0;
+- rashomon_membership.csv: how many models are inside the epsilon-set of the Rashomon report's
+  references (experiments/references/results/rashomon.md, in AUC terms), plus EBM;
 - families_summary.csv: per family and condition, the standalone value and the median over the
   ten unions of eff_n and net / gross.
 
@@ -15,12 +17,49 @@ Writes:
 from __future__ import annotations
 
 import csv
+import json
 from pathlib import Path
 
 import numpy as np
 from scipy.stats import binomtest
 
 REFS = ["best_seed", "ensemble", "sham", "base"]
+REPO = Path(__file__).resolve().parents[2]
+RASHOMON_JSON = REPO / "experiments" / "references" / "results" / "rashomon_summary.json"
+BENCHMARKS_CSV = REPO / "experiments" / "benchmarks" / "benchmarks.csv"
+EPS = [0.005, 0.01, 0.02]  # the Rashomon report's epsilons (experiments/references/results/rashomon.md)
+
+
+def rashomon_rows(sa, un, comp):
+    """epsilon-set membership in the Rashomon report's AUC terms (test AUC >= reference -
+    eps) for the seeds, the final-generation population maximum and every Frankenstein
+    model. References: the report's churn100 best observed seed and GB
+    (rashomon_summary.json) and the EBM row of benchmarks.csv."""
+    rs = json.loads(RASHOMON_JSON.read_text())["churn100"]
+    refs = {"best_observed": rs["refs"]["best_observed"],
+            "gradient_boosting": rs["refs"]["gradient_boosting"]}
+    for r in read(BENCHMARKS_CSV):
+        if r["dataset"] == "churn" and r["model_key"] == "ebm":
+            refs["ebm"] = float(r["test_value"])
+    groups = [("churn100 seeds (best genomes)",
+               [num(r["test_auc"]) for r in comp if r["kind"] == "base seed"]),
+              ("ensemble10", [num(r["test_auc"]) for r in comp if r["model"] == "ensemble10"]),
+              ("population max (2,500 final-generation genomes)",
+               [rs["population_test_auc"]["max"]])]
+    for r in sa:
+        groups.append((f"{r['build']} {r['condition']}", [num(r["test_auc"])]))
+    for cond in dict.fromkeys(r["condition"] for r in un):
+        groups.append((f"unions {cond}", [num(r["test_auc"]) for r in un
+                                          if r["condition"] == cond]))
+    out = []
+    for name, aucs in groups:
+        o = {"model": name, "n_models": len(aucs), "test_auc_max": max(aucs)}
+        for ref, v in refs.items():
+            o[f"{ref}_auc"] = v
+            for e in EPS:
+                o[f"{ref}@{e}"] = sum(a >= v - e for a in aucs)
+        out.append(o)
+    return out
 
 
 def read(path):
@@ -104,6 +143,8 @@ def main(out: Path):
     for u in us[1:]:
         ucols += [k for k in u if k not in ucols]
     write(out / "union_summary.csv", us, ucols)
+    rr = rashomon_rows(sa, un, comp)
+    write(out / "rashomon_membership.csv", rr, list(rr[0]))
 
     fs = read(out / "families_standalone.csv") + read(out / "families_union.csv")
     fam_rows = []

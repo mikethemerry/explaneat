@@ -5,7 +5,7 @@
 
 Design: `PLAN.md`, committed in 3e665070 before any outcome run. All numbers below are read from
 the CSVs in `results/`, which the commands at the end regenerate. Each stage was run twice and
-all 12 CSVs were byte-identical. Every database read is READ ONLY, and no genome was stored.
+all 13 CSVs were byte-identical. Every database read is READ ONLY, and no genome was stored.
 
 ## Headline
 
@@ -151,8 +151,82 @@ gross 0.37 and 0.50.
   - Composing explanations needs a deduplication step (one realisation per signal), or the
     readout turns aliases into cancelling pairs.
 
+## Implication for the Rashomon set
+
+Membership is counted in the Rashomon report's AUC terms
+(`experiments/references/results/rashomon.md`): a model is inside the ε-set when its test AUC
+≥ reference − ε. The references are:
+- the best observed churn100 seed, 0.904 (s1, chosen on test as in that report);
+- its GB reference, 0.934;
+- EBM from `benchmarks.csv`, 0.926.
+
+The counts are in `results/rashomon_membership.csv`, written by `summary.py` from the result
+files.
+
+| Models | n | Within ε of best seed (0.005 / 0.01 / 0.02) | Within ε of GB | Within ε of EBM |
+|---|---|---|---|---|
+| churn100 seeds (best genomes) | 10 | 2 / 4 / 5 | 0 / 0 / 0 | 0 / 0 / 0 |
+| 10-seed ensemble | 1 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Best final-generation genome of 2,500 (0.907) | 1 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 1 |
+| Standalone Frankenstein, refit | 1 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 1 |
+| Deduplicated (3 parts), refit | 1 | 1 / 1 / 1 | 0 / 0 / 0 | 0 / 0 / 0 |
+| Unions, refit | 10 | 10 / 10 / 10 | 0 / 0 / 2 | 0 / 2 / 7 |
+| Unions, sham refit | 10 | 3 / 5 / 7 | 0 / 0 / 0 | 0 / 0 / 0 |
+
+### What follows
+
+1. **On churn the set's multiplicity is in how signals are realised, not in which signals
+   are used.**
+   - The ten seeds are distinct near-optimal members: 5/10 lie within 0.02 of the best, with
+     different graphs.
+   - But their 21 useful explained features fall into five signal families, 15 of them in
+     two: heavy day use and the service-call threshold.
+   - If different members had captured different parts of the target, pooling every member's
+     explained features would add more than +0.01.
+   - The logit ensemble does not beat the best seed either (0.899 against 0.900): the members
+     make largely the same errors.
+   - This agrees with the signal catalogue (`experiments/churn_signals/CATALOGUE.md`): the
+     members differ mainly by aliasing.
+2. **Explaining one member, plus a signal-level check that the others use the same signals,
+   covers the set. Merging members' explanations does not.**
+   - The union is a slightly better member, but its readout spends weight on aliases that
+     cancel. Its explanation is no longer the union of the donor explanations in any readable
+     sense.
+   - The deduplicated model is a member within 0.0001 of the best seed at one seed's size, built
+     from one or two realisations per family.
+   - So the set's explanation is its short list of signals; any one realisation of each will
+     do.
+3. **Recombination does not reach the boosting level.**
+   - No seed and no final-generation genome is within 0.02 of GB.
+   - Pooling every explained feature brings 2 of 10 unions within 0.02 of GB and 7 of 10
+     within 0.02 of EBM, about a third of the way there.
+   - The rest of the gap is in signals or shapes that no member realises. More seeds of the same
+     search, recombined, are unlikely to close it.
+   - Getting closer needs a new signal, not another alias. The next diagnostic is a family-by-
+     family comparison of the union's fitted shapes with EBM's terms on the catalogue basis;
+     it has not been run.
+4. **The trained realisations carry the effect, not the added capacity.** The sham unions
+   have the same topology and size, but only 3/10 are within 0.005 of the best seed, against
+   10/10 for the real unions.
+
+### Caveats
+
+- **The gaps are within the test CIs.**
+  - The test split has 1,000 rows, so CIs are about ±0.03.
+  - The 0.005–0.02 margins that decide membership are well inside them.
+  - The counts are descriptive, as in the Rashomon report.
+- **The best-seed reference is chosen on test.**
+- **The Frankenstein models were built after the seeds were seen and are not part of the
+  evolved population.** So "the set contains a better member" here means a member built from
+  the set, not one PropNEAT found.
+- **The ten unions are not independent:** any two share most of their parts.
+- **Churn only.** On a dataset whose seeds use genuinely different signals, pooling might add
+  more. This study does not test that.
+
 ## Deviations and notes
 
+- **Added after all results were in, at Mike's request:** the Rashomon section and
+  `rashomon_membership.csv` (descriptive; reads the existing result files only).
 - **Added after the first standalone run, before the union runs:**
   - the per-family net / gross ratio and corr(refit contribution, donor signal);
   - `nanmedian` in the family summary (one dead sham part has zero contribution).
@@ -176,7 +250,7 @@ export DATABASE_URL=postgresql://localhost/explaneat_dev PYTHONHASHSEED=0   # re
 uv run python experiments/frankenstein/frankenstein.py pool                   # results/pool.csv (train only)
 uv run python experiments/frankenstein/frankenstein.py run --build standalone # conditions/readout/families_standalone, dedup_steps, comparators (~1.5 min)
 uv run python experiments/frankenstein/frankenstein.py run --build union      # conditions/readout/families_union (~10 min)
-uv run python experiments/frankenstein/frankenstein.py summary                # summary_auc, union_summary, families_summary
+uv run python experiments/frankenstein/frankenstein.py summary                # summary_auc, union_summary, rashomon_membership, families_summary
 ```
 
 The byte-identity check repeats the four commands with `--out-dir <dir>` and runs `cmp` on each
