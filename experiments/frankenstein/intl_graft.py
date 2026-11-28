@@ -217,7 +217,7 @@ def main():
               f"d_base {r.get('d_vs_base', 0):+.4f} d_best {r['d_vs_best_seed']:+.4f}")
 
     summ = []
-    seeds = [r for r in rows if r["build"].startswith("s")]
+    seeds = [r for r in rows if r["build"] in {f"s{x}" for x in ec.SEEDS}]
     for var in ("base", "intl", "nogate"):
         for col in ["test_auc"] + [c for c in ("d_vs_base", "d_vs_nogate", "d_vs_best_seed",
                                                "d_vs_ensemble")]:

@@ -72,3 +72,80 @@ is no fine-tuning: it added nothing in the Frankenstein study.
 
 Runs are deterministic, and the outputs are checked byte-identical over two runs. The database
 is only read.
+
+## Results
+
+Plan committed in 63f6df12 before any test evaluation. The script ran twice and its four CSVs
+were byte-identical: `results/intl_conditions.csv`, `intl_summary.csv`, `intl_references.csv`
+and `intl_rule_train.csv`.
+
+**One bug was fixed after the first run.** The per-seed summary also counted the `standalone`
+build (n = 11). After the fix, everything was rerun twice.
+
+### Headline
+
+- **The missing signal is worth about two AUC points on every network.** + intl against the same
+  build refit without it:
+  - all ten seeds: median +0.023, 10/0, 10/10 CIs above 0;
+  - against the ungated control (international usage alone): median +0.019, 10/0, 7/10 CIs above
+    0. So the *interaction* is what helps.
+  - The seeds go from a median of 0.886 to 0.913; the best is s1 + intl at 0.923.
+- **The best explained network is level with EBM, within noise.**
+  - The deduplicated Frankenstein + intl, with the state direct edges removed, reaches **0.922
+    [0.888, 0.953]**. It has 17 hidden units and 62 connections, against 14 / 59 for the best
+    seed.
+  - Against the best seed: +0.022 [0.002, 0.042].
+  - It equals the catalogue's ridge fit on the signal list (0.922).
+  - EBM is 0.926 [0.891, 0.957] and GB 0.925. Both comparisons are unpaired.
+- **Not better than EBM, and this split cannot show "better".** The gap of −0.004 is far inside
+  the CIs (about ±0.03).
+- **Selection caveat.** 0.922 is the best of 28 pre-specified grafted variants *on test*. Selecting on
+  validation instead picks s8 + intl (validation AUC 0.942), which scores 0.909 on test. The
+  honest summary is "0.91–0.92 for explained networks with this signal, against 0.926 for EBM".
+
+| Build (refit only) | Test AUC [95% CI] | Δ vs same build without intl | Δ vs ungated | Hidden / connections |
+|---|---|---|---|---|
+| Ten seeds, base (median) | 0.886 | | | |
+| Ten seeds + intl (median; range 0.897–0.923) | 0.913 | +0.023, 10/0 (10 CIs > 0) | +0.019, 10/0 (7) | |
+| s7 (best seed) + intl | 0.916 [0.879, 0.949] | +0.014 [0.003, 0.025] | | 18 / 71 |
+| LR backbone + intl | 0.852 [0.816, 0.884] | +0.033 [0.018, 0.048] | +0.034 | 4 / 83 |
+| Dedup (3 parts) + intl | 0.916 [0.882, 0.946] | +0.012 [−0.005, 0.028] | +0.015 | 17 / 113 |
+| **Dedup + intl, no state direct edges** | **0.922 [0.888, 0.953]** | +0.019 [0.001, 0.036] | | 17 / 62 |
+| Standalone (21 parts) + intl | 0.917 | +0.008 | | 80 / 287 |
+| EBM (benchmarks.csv) | 0.926 [0.891, 0.957] | | | |
+| GB (benchmarks.csv) | 0.925 [0.890, 0.957] | | | |
+| Catalogue ridge on the signal list | 0.922 | | | |
+
+### What it means
+
+- **The networks' gap to EBM on churn was mostly one missed signal.** It is a sharp rule:
+  128/128 plan holders with ≤ 2 international calls or > 13 minutes churn on train, against 13%
+  for the other plan holders.
+- **With that signal added, a 17-unit explained network matches EBM within noise.** Every part is
+  either an explained evolved leaf or a four-unit rule with a one-line meaning, and the readout
+  is a linear refit.
+- **Removing the state direct edges helps the small model**: +0.007 over dedup + intl. That fits
+  the catalogue's reading that the per-state offsets overfit.
+- **The refit reads the part as a rule.**
+  - In s7 + intl, both of the calls and minutes `_a` units get readout weights around +9 to +10,
+    and the `_b` units about 0. That is a hinge with a very large slope: any plan holder past
+    either threshold is predicted to churn.
+  - This is the same as the step, because all such customers churn.
+- **Open question.** Why evolution never finds this rule is untested. Its own budget (5 backprop
+  epochs per generation, ReLU hinges, 380 plan holders in train) is the obvious suspect.
+
+### Caveats
+
+- **Test size:** 1,000 rows, so the CIs are about ±0.03. EBM is compared by its published AUC
+  only, since its test predictions are not stored.
+- **The part is hand-built from the catalogue's knowledge,** not found by search. The thresholds
+  came from a train-only look at churn rates. This shows what the architecture *can* represent,
+  not what PropNEAT finds.
+- **The intl-nostate variant was run only on the backbone and dedup builds,** as planned.
+
+### Reproduce
+
+```bash
+DATABASE_URL=postgresql://localhost/explaneat_dev PYTHONHASHSEED=0 \
+    uv run python experiments/frankenstein/intl_graft.py          # writes results/intl_*.csv (~10 min)
+```
