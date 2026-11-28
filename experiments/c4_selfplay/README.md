@@ -3,6 +3,11 @@
 Exploratory, not pre-registered. Branch `exp/c4-selfplay`. Design: `docs/plans/2026-11-25-c4-selfplay-design.md`;
 implementation plan: `docs/plans/2026-11-25-c4-selfplay.md`.
 
+**Status: parked (29 Nov 2026).** Neither the baseline (`main-s*`) nor v2 (`v2-s*`, `run_v2.sh`) broke the
+early plateau: UCI AUC peaks in the first few rounds and then drifts down, and v2 is no better (see each
+`results/<name>/champions_yardstick.csv`). The likely limit is value-only targets from the net's own search; a
+policy head trained on visit counts is the natural next step if this is picked up again.
+
 **Question.** Can a PropNEAT network taught only by self-play become a strong Connect-4 player? And where do the
 jumps in its playing strength come from along the champion's lineage? Strength first, explainability a close
 second: the network stays small (42 cells in, one sigmoid out) so it can go through the explorer.
