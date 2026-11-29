@@ -58,6 +58,9 @@ USED = (
     # The worked example (28 Nov 2026): churn100-s5's service-call part (thesis/ch7/ws_figures.py)
     "ws-net-raw", "ws-net-explained", "ws-shap", "ws-nh-line", "ws-core", "ws-104-line", "ws-pairs-104",
     "ws-pairs-idcs", "ws-nh-heatmap", "ws-explorer",
+    # Experiment 3, pruning and grafting (29 Nov 2026): experiments/churn/make_ch7_exp3_figures.py, synced in by
+    # thesis/scripts/sync_ch7_exports.py
+    "ex3-prune-networks", "ex3-rescue-deltas", "ex3-monk2-cases",
 )
 # Figures printed in the Experiment 1 appendix (thesis/ch7/exp1/appendix_networks.tex inlines their floats under
 # their networks), not in the main text (brief of 21 Nov 2026).

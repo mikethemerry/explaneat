@@ -43,11 +43,22 @@ SOURCES = {
 }
 
 
+# figures made by experiment generators in the Overleaf layout -> thesis/ch7/figures (same relative path)
+FIGURES = ROOT / "thesis" / "ch7" / "figures"
+FIGURE_SOURCES = {
+    # experiments/churn/make_ch7_exp3_figures.py (fig:ch7-ex3-prune-networks, -rescue-deltas, -monk2-cases)
+    **{f"experiments/churn/figures/{rel}": rel for n in ("ex3-prune-networks", "ex3-rescue-deltas", "ex3-monk2-cases")
+       for rel in (f"figures/ch7/{n}.pdf", f"figures/ch7/{n}.png", f"sections/figures/used/{n}.tex")},
+}
+
+
 def main(argv: list[str]) -> int:
     check = "--check" in argv
     differ = 0
-    for src_rel, name in SOURCES.items():
-        src, dst = ROOT / src_rel, EXPORTS / name
+    pairs = [(ROOT / s, EXPORTS / n, n) for s, n in SOURCES.items()] + \
+        [(ROOT / s, FIGURES / n, n) for s, n in FIGURE_SOURCES.items()]
+    for src, dst, name in pairs:
+        src_rel = src.relative_to(ROOT)
         if not src.exists():
             print(f"MISSING  {src_rel}")
             differ += 1
@@ -59,7 +70,7 @@ def main(argv: list[str]) -> int:
         if check:
             print(f"DIFFERS  {name}  (from {src_rel})")
         else:
-            EXPORTS.mkdir(parents=True, exist_ok=True)
+            dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(src, dst)
             print(f"copied   {name}  (from {src_rel})")
     return 1 if (check and differ) else 0
