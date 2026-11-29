@@ -27,6 +27,9 @@ cp "$CH7/../tablestyle/thesis-tablestyle.tex" "$OUT/thesis-tablestyle.tex"
 # rotating and pdflscape: \input{thesis-landscape}
 cp "$CH7/../tablestyle/thesis-landscape.tex" "$OUT/thesis-landscape.tex"
 cp "$CH7/exports/ch7-run-config.tex" "$OUT/sections/tables/ch7-run-config.tex"   # sync_ch7_exports.py <- experiments/thesis_run_config
+for n in prune rescue monk2; do   # sync_ch7_exports.py <- experiments/churn/make_ch7_exp3_tables.py
+  cp "$CH7/exports/ch7-ex3-$n.tex" "$OUT/sections/tables/ch7-ex3-$n.tex"
+done
 cp "$CH7"/screenshots/ch7-ws-0[0-8]-*.png "$OUT/figures/ch7-ws/"
 # Chapter 7 figures (thesis/ch7/figlib.py): used = picked for the chapter, appendix = printed in the Experiment 1
 # appendix (inlined there; the floats are copied too), options = the rest. The figure files are FLAT (Mike's
