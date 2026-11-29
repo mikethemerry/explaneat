@@ -5,25 +5,15 @@
   \small
   \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}Xcc@{}}
     \toprule
-    \multicolumn{3}{@{}l}{\textit{A. Median test AUC over 14 cases}} \\
-    Unedited network & \multicolumn{2}{c}{0.767} \\
-    Graft + refit & \multicolumn{2}{c}{0.920} \\
-    Random weights (Kaiming) + refit & \multicolumn{2}{c}{0.753} \\
-    Graft + refit + fine-tune & \multicolumn{2}{c}{1.000} \\
-    \quad cases at 1.000 & \multicolumn{2}{c}{12/14} \\
-    Random weights (Kaiming) + refit + fine-tune & \multicolumn{2}{c}{0.952} \\
-    \quad cases at 1.000 & \multicolumn{2}{c}{3/14} \\
+     & Refit & Refit + fine-tune \\
     \midrule
-    \multicolumn{3}{@{}l}{\textit{B. Paired $\Delta$ test AUC, graft $-$ random weights}} \\
-     & Median $\Delta$ & +/$-$ \\
-    Refit, over cases & $+0.092^{***}$ & 14/0 \\
-    Refit + fine-tune, over cases & $+0.046^{***}$ & 11/0 (3) \\
-    Refit, per recipient & $+0.092^{*}$ & 7/0 \\
-    Refit + fine-tune, per recipient & $+0.081^{*}$ & 6/0 (1) \\
+    Unedited network & 0.767 & -- \\
+    Graft & 0.920 & 1.000 \\
+    \quad cases at 1.000 & 1/14 & 12/14 \\
+    Random weights (Kaiming) & 0.753 & 0.952 \\
+    \quad cases at 1.000 & 0/14 & 3/14 \\
     \bottomrule
   \end{tabularx}
-  \par\smallskip\footnotesize\raggedright
-  $\Delta$: paired difference in test AUC; median $\Delta$ is the median of the paired differences, not the difference of the medians above. +/$-$: cases or recipients (each recipient's median over its cases) with $\Delta>0$ / $\Delta<0$ (ties in brackets). Significance: two-sided exact sign test on +/$-$, ties excluded; $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$.
-  \caption{Grafting the missing rule into MONK-2: 14 cases (7 recipients $\times$ 2 donor gates), 87 test rows; fine-tuning with early stopping on 69 validation rows.}
+  \caption{Grafting the missing rule into MONK-2: median test AUC over 14 cases (7 recipients $\times$ 2 donor gates), 87 test rows; fine-tuning with early stopping on 69 validation rows.}
   \label{tab:ch7-ex3-monk2}
 \end{table}

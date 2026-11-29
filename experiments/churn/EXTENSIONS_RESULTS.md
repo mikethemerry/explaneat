@@ -312,6 +312,52 @@ uv run python experiments/churn/summarise_kaiming_sham.py                  # kai
 uv run python experiments/churn/refit_check.py --kaiming                   # refit_check_kaiming.csv, REFIT_CHECK.md
 ```
 
+### D2 with the Kaiming sham and early stopping (amendment K-ES; `kaiming_sham_d2_es.csv`, `kaiming_sham_summary.csv`, regime `es`)
+
+**What this arm is:**
+- The same draws as amendment K.
+- The refit is on the 3,200 fit rows, and the fine-tune uses early stopping on the 800
+  validation rows.
+- The other conditions come from `rescue2_es.csv`.
+- Every rebuilt alias + refit reproduced its `rescue2_es.csv` test AUC.
+- In the thesis, grafting is reported with early stopping (Mike, 29 Nov 2026). The 500-epoch
+  results above stay as recorded and are not in the thesis.
+
+**Median test AUC over the 35 cases:**
+
+| | refit | refit + ft |
+|---|---|---|
+| alias | 0.892 | 0.892 |
+| Kaiming sham | 0.863 | 0.875 |
+| N(0,1) sham | 0.872 | 0.877 |
+| wrong family | 0.856 | 0.878 |
+
+**Deltas (unadjusted sign tests):**
+
+| Δ | Over 35 cases | Over 19 recipient features |
+|---|---|---|
+| alias + refit − Kaiming sham + refit | +0.026, 35/0 | +0.028, 19/0 |
+| alias + refit + ft − Kaiming sham + refit + ft | +0.012, 33/2 | +0.011, 18/1 |
+| alias + refit − wrong + refit | +0.030, 32/3 | +0.032, 18/1 |
+| alias + refit + ft − wrong + refit + ft | +0.007, 27/8 | +0.005, 13/6, p = 0.17 |
+
+**Redraws and dead units:**
+- These are the same draws as amendment K: 64 of 350 needed a redraw, 151 redraws in total.
+- 20 of the 1,130 grafted units were dead after the early-stopped fine-tune.
+
+**Paired grid for the thesis:** `ch7_exp3_paired.csv`, written by `paired_grids_ch7_exp3.py`. It
+uses two-sided exact sign tests, Holm–Bonferroni adjusted within each table.
+
+**Regenerate:**
+
+```bash
+for i in 0 1 2 3; do uv run python experiments/churn/run_kaiming_sham.py --study d2 --regime es --shard $i/4; done
+uv run python experiments/churn/run_kaiming_sham.py --study d2 --regime es --merge 4
+```
+
+Then run `summarise_kaiming_sham.py`, `paired_grids_ch7_exp3.py` and
+`make_ch7_exp3_tables.py`.
+
 ## E. Re-initialisation consistency: given a topology, how consistent are the weights?
 
 ### E2, network level (`reinit_network.csv`, `reinit_network_es.csv`)

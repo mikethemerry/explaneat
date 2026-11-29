@@ -37,8 +37,9 @@ SOURCES = {
     "experiments/thesis_datasets/ch7-datasets.tex": "ch7-datasets.tex",
     # experiments/thesis_run_config/make_table.py (tab:ch7-run-config)
     "experiments/thesis_run_config/ch7-run-config.tex": "ch7-run-config.tex",
-    # experiments/churn/make_ch7_exp3_tables.py (tab:ch7-ex3-prune, -rescue, -monk2)
-    **{f"experiments/churn/tables/ch7-ex3-{n}.tex": f"ch7-ex3-{n}.tex" for n in ("prune", "rescue", "monk2")},
+    # experiments/churn/make_ch7_exp3_tables.py (tab:ch7-ex3-{prune,rescue,monk2}[-paired])
+    **{f"experiments/churn/tables/ch7-ex3-{n}.tex": f"ch7-ex3-{n}.tex" for n in (
+        "prune", "prune-paired", "rescue", "rescue-paired", "monk2", "monk2-paired")},
 }
 
 

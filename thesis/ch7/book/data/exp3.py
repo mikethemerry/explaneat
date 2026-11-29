@@ -24,7 +24,7 @@ def _d(study, quantity, scope, regime="", p=True, ties=False):
         out += f", {z} {'tie' if z == 1 else 'ties'}"
     if p:
         pv = float(r["sign_test_p"])
-        out += ", p < 0.001" if pv < 0.001 else f", p = {pv:.2f}"
+        out += ", p < 0.001" if pv < 0.001 else (f", p = {pv:.3f}" if pv < 0.01 else f", p = {pv:.2f}")
     return out
 
 
@@ -77,16 +77,17 @@ EXP = {
          "**wrong**: an explained part computing a different signal (|r| < 0.3); MONK-2 has none that qualifies. "
          "Pruning: compared with fine-tuning the unedited network for the same 500 epochs. Relearning (KO + ft, "
          "ft-only), re-initialisation (E1, E2) and protection (G) are not in the thesis (scope decision 29 Nov 2026)."],
-        ["Metrics", "Test AUC and paired deltas with paired-bootstrap 95% CIs (10,000 resamples, seed 42); sign "
-         "tests over cases and per recipient feature; rescue fraction (AUC − KO) / (base − KO); functional "
+        ["Metrics", "Test AUC and paired deltas with paired-bootstrap 95% CIs (10,000 resamples, seed 42); two-sided "
+         "exact sign tests over cases (and, in the book, per recipient feature), in the thesis grids Holm-Bonferroni "
+         "adjusted within each table; rescue fraction (AUC − KO) / (base − KO); functional "
          "agreement (logit or contribution r) and weight cosine against the donor or evolved weights."],
         ["Registration", "Exploratory, but every plan and amendment was committed before the runs it covers "
          "(`EXTENSIONS_PLAN.md`, `TRANSPLANT2_PLAN.md`, `RESCUE2_REINIT_PLAN.md`, `EARLY_STOPPING_PLAN.md`; "
          "`GRAFT_F_G_PLAN.md` at `1d3a403`, selections at `3c6cea7`; the Kaiming sham as amendment K to "
-         "`RESCUE2_REINIT_PLAN.md` and `GRAFT_F_G_PLAN.md` at `430ccb85`, 29 Nov 2026). D+ was added after D's results and is "
+         "`RESCUE2_REINIT_PLAN.md` and `GRAFT_F_G_PLAN.md` at `430ccb85`, and with early stopping for D2 as amendment K-ES at `efa62f13`, 29 Nov 2026). Two choices were made after earlier results were seen: the Kaiming sham (after the N(0,1) sham results) and reporting grafting with early stopping (after both regimes were seen). D+ was added after D's results and is "
          "labelled as such. Thesis scope (29 Nov): explanation-guided pruning (B), knockout and rescue with algorithmic "
-         "aliases (D2, fixed E = 500) and MONK-2 grafting (F2) are in Ch 7, with the cross-seed novelty screen (C2) "
-         "as context; re-initialisation (E), the D2 early-stopping comparison and species leads are not; the "
+         "aliases (D2) and MONK-2 grafting (F2), both with early stopping, are in Ch 7, with the cross-seed novelty screen (C2) "
+         "as context; the 500-epoch grafting results, re-initialisation (E) and species leads are not; the "
          "transplant study C, the judged arm, D/D+, F1, F3, G and H carry \"future work, not in the "
          "thesis\" banners and are quoted below only where they bear on the keep-the-weights question."],
     ],
@@ -113,6 +114,8 @@ EXP = {
                 },
             ],
             "bullets": [
+                "Reference models on the same churn test split: L2 logistic regression 0.819, explainable boosting machine 0.926. (source: experiments/benchmarks/benchmarks.csv; thesis table ch7-ex3-prune.tex)",
+                "Paired comparisons (thesis table ch7-ex3-prune-paired.tex, Holm-adjusted sign tests over the ten networks): prune all + ft and prune flagged + ft each beat fine-tune only on 10/10 networks; prune all without ft beats the unedited network on 10/10. (source: experiments/churn/ch7_exp3_paired.csv)",
                 "Cross-seed novelty screen (C2, algorithmic arm, context): no donor qualified for any of the 10 recipients; novelty median 0.098, maximum 0.355, against a threshold of 0.5: the churn seeds already share their useful signals, so there was little new to graft. (source: experiments/churn/transplant2_selection.csv; EXTENSIONS_RESULTS.md §C2)",
                 "Early-generation recipients (F1, future work, 120 cases): graft gain rises with novelty (Spearman ρ = +0.74 [0.62, 0.82], partial ρ given generation +0.42); gain ≈0 for novelty < 0.1. (source: experiments/churn/GRAFT_F_G_RESULTS.md §F1)",
                 "Transplant study C (future work): graft + refit + ft helps both recipients by about +0.013 over fine-tuning alone and beats a size-matched random graft by +0.010 to +0.012. (source: experiments/churn/EXTENSIONS_RESULTS.md §C)",
@@ -127,23 +130,21 @@ EXP = {
                      "wiring with random (Kaiming) weights in every one of 35 cases."),
             "tables": [
                 {
-                    "caption": "Median test AUC over 35 alias cases (fixed E = 500 where ft)",
-                    "source": "experiments/churn/rescue2.csv and " + _K + "; thesis table ch7-ex3-rescue.tex",
+                    "caption": "Median test AUC over 35 alias cases, early stopping (refit on the 3,200 fit rows)",
+                    "source": "experiments/churn/rescue2_es.csv and " + _K + "; thesis tables ch7-ex3-rescue.tex, ch7-ex3-rescue-paired.tex",
                     "headers": ["Condition", "Refit", "Refit + ft"],
                     "rows": [
                         ["base", "0.895", "—"], ["knockout", "0.848", "—"],
-                        ["knockout + alias", _a("d2", "alias_refit", "median over 35 cases"), _a("d2", "alias_refit_ft", "median over 35 cases")],
-                        ["knockout + Kaiming sham", _a("d2", "ksham_refit", "median over 35 cases"), _a("d2", "ksham_refit_ft", "median over 35 cases")],
-                        ["knockout + wrong family", _a("d2", "wrong_refit", "median over 35 cases"), _a("d2", "wrong_refit_ft", "median over 35 cases")],
-                        ["knockout + N(0,1) sham (secondary)", _a("d2", "n01sham_refit", "median over 35 cases"), _a("d2", "n01sham_refit_ft", "median over 35 cases")],
-                    ],
+                    ] + [[name, _a("d2", q, "median over 35 cases", "es"), _a("d2", q + "_ft", "median over 35 cases", "es")] for name, q in (
+                        ("knockout + alias", "alias_refit"), ("knockout + Kaiming sham", "ksham_refit"),
+                        ("knockout + wrong family", "wrong_refit"), ("knockout + N(0,1) sham (secondary)", "n01sham_refit"))],
                     "note": "36 ordered alias pairs from 19 recipient features; 35 grafted (one graft collides with existing node ids).",
                 },
                 {
-                    "caption": "Paired deltas, fixed E = 500 (median, positive/negative, sign test)",
-                    "source": _K + " (from rescue2.csv and kaiming_sham_d2.csv)",
+                    "caption": "Paired deltas, early stopping (median, positive/negative, unadjusted sign test; the thesis grid ch7-ex3-rescue-paired.tex is Holm-adjusted)",
+                    "source": _K + " (from rescue2_es.csv and kaiming_sham_d2_es.csv)",
                     "headers": ["Δ", "Over 35 cases", "Over 19 recipient features"],
-                    "rows": [[name, _d("d2", q, "over cases"), _d("d2", q, "over 19 recipient features")] for name, q in (
+                    "rows": [[name, _d("d2", q, "over cases", "es"), _d("d2", q, "over 19 recipient features", "es")] for name, q in (
                         ("alias + refit − Kaiming sham + refit", "alias_refit - ksham_refit"),
                         ("alias + refit − wrong + refit", "alias_refit - wrong_refit"),
                         ("alias + refit − knockout", "alias_refit - ko"),
@@ -153,7 +154,17 @@ EXP = {
                         ("alias + refit + ft − N(0,1) sham + refit + ft (secondary)", "alias_refit_ft - n01sham_refit_ft"))],
                 },
                 {
-                    "caption": "Paired deltas, early stopping (not in the thesis (scope decision 29 Nov 2026))",
+                    "caption": "Fixed E = 500 (not in the thesis (scope decision 29 Nov 2026))",
+                    "source": "experiments/churn/rescue2.csv and " + _K,
+                    "headers": ["", "Refit", "Refit + ft"],
+                    "rows": [[name, _a("d2", q, "median over 35 cases"), _a("d2", q + "_ft", "median over 35 cases")] for name, q in (
+                        ("knockout + alias", "alias_refit"), ("knockout + Kaiming sham", "ksham_refit"),
+                        ("knockout + wrong family", "wrong_refit"), ("knockout + N(0,1) sham", "n01sham_refit"))]
+                    + [["alias − Kaiming sham, over 35 cases", _d("d2", "alias_refit - ksham_refit", "over cases"),
+                        _d("d2", "alias_refit_ft - ksham_refit_ft", "over cases")]],
+                },
+                {
+                    "caption": "Paired deltas with the N(0,1) sham, early stopping (secondary)",
                     "source": "experiments/churn/EXTENSIONS_RESULTS.md §D2 with early stopping",
                     "headers": ["Δ", "Over cases", "Over recipient features"],
                     "rows": [
@@ -166,8 +177,8 @@ EXP = {
                 },
             ],
             "bullets": [
-                "Rescue fraction (AUC_x − KO) / (base − KO): median 0.94 with refit only, 0.95 with refit + fine-tune. (source: experiments/churn/rescue2.csv)",
-                "Kaiming sham draws: " + _n("d2", "draws with any redraw", "e500", "count_at_1") + " of " + _n("d2", "draws with any redraw", "e500", "total") + " draws needed a redraw of a dead unit (" + _n("d2", "redraws (sum over units and draws)", "e500", "count_at_1") + " redraws in total); no unit was dead after the draw or the refit; " + _n("d2", "grafted units dead after the fine-tune", "e500", "count_at_1") + " of " + _n("d2", "grafted units dead after the fine-tune", "e500", "total") + " grafted units were dead after the fine-tune. (source: " + _K + ")",
+                "Rescue fraction (AUC_x − KO) / (base − KO), alias, early stopping: median 0.93 with refit only, 0.94 with refit + fine-tune (fixed E = 500, not in the thesis (scope decision 29 Nov 2026): 0.94 and 0.95). (source: experiments/churn/rescue2_es.csv, rescue2.csv; thesis table ch7-ex3-rescue.tex)",
+                "Kaiming sham draws (the same draws in both regimes): " + _n("d2", "draws with any redraw", "es", "count_at_1") + " of " + _n("d2", "draws with any redraw", "es", "total") + " draws needed a redraw of a dead unit (" + _n("d2", "redraws (sum over units and draws)", "es", "count_at_1") + " redraws in total); no unit was dead after the draw or the refit; " + _n("d2", "grafted units dead after the fine-tune", "es", "count_at_1") + " of " + _n("d2", "grafted units dead after the fine-tune", "es", "total") + " grafted units were dead after the early-stopped fine-tune (" + _n("d2", "grafted units dead after the fine-tune", "e500", "count_at_1") + " after 500 epochs). (source: " + _K + ")",
                 "After 500 epochs of fine-tuning the alias stays ahead of the Kaiming sham in most cases but draws level with the wrong-family feature. Relearning (KO + ft) is not in the thesis (scope decision 29 Nov 2026) (alias + refit + ft − KO + ft +0.010, 30/5). (source: experiments/churn/EXTENSIONS_RESULTS.md §D2)",
                 "Refit check (D2's Newton refit of the output weights against masked backprop on the same parameters): for the alias, N(0,1) sham and wrong-family refits the largest test AUC difference is 0.00085; for the 350 Kaiming sham refits it is 0.042, in refits where backprop hit its 20,000-epoch cap, and Newton has the lower train log-loss in all 350. (source: experiments/churn/REFIT_CHECK.md, refit_check_kaiming.csv)",
             ],

@@ -1,10 +1,12 @@
 """Chapter 7 Experiment 3 (pruning and grafting) tables, from committed CSVs only.
 
 Writes into experiments/churn/tables/ (thesis/scripts/sync_ch7_exports.py copies them into
-thesis/ch7/exports/):
-- ch7-ex3-prune.tex   explanation-guided pruning on churn (repair.csv, fixed E = 500);
-- ch7-ex3-rescue.tex  knockout and rescue on churn (rescue2.csv, rescue2_selection.csv,
-                      kaiming_sham_cases.csv, kaiming_sham_summary.csv; fixed E = 500);
+thesis/ch7/exports/), each as a median table and a paired-comparison grid (-paired, from
+ch7_exp3_paired.csv, paired_grids_ch7_exp3.py):
+- ch7-ex3-prune.tex   explanation-guided pruning on churn (repair.csv, fixed E = 500), with the LR and
+                      EBM references from experiments/benchmarks/benchmarks.csv;
+- ch7-ex3-rescue.tex  knockout and rescue on churn, early stopping (rescue2_es.csv, rescue2_selection.csv,
+                      kaiming_sham_cases.csv);
 - ch7-ex3-monk2.tex   grafting the missing rule into MONK-2, early stopping (kaiming_sham_cases.csv,
                       kaiming_sham_summary.csv, monk2_val_split.json, experiments/10seed/runs.csv).
 
@@ -43,31 +45,12 @@ def stars(p):
     return "^{***}" if p < 0.001 else "^{**}" if p < 0.01 else "^{*}" if p < 0.05 else ""
 
 
-def dstar(median, p, nd=3):
-    """Median delta with significance stars (two-sided exact sign test)."""
-    v = f"{float(median):+.{nd}f}"
-    return f"${v}{stars(p)}$"
-
-
-def pm(npos, nneg, nzero=0):
-    out = f"{int(float(npos))}/{int(float(nneg))}"
-    return out + (f" ({int(float(nzero))})" if int(float(nzero)) else "")
-
-
-def key(units):
-    return [r"  \par\smallskip\footnotesize\raggedright",
-            r"  $\Delta$: paired difference in test AUC; median $\Delta$ is the median of the paired differences, "
-            r"not the difference of the medians above. +/$-$: " + units + r" with $\Delta>0$ / $\Delta<0$ "
-            r"(ties in brackets). Significance: two-sided exact sign test on +/$-$, ties excluded; "
-            r"$^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$."]
-
-
 def conn(v):
     v = float(v)
     return f"{v:.0f}" if v == int(v) else f"{v:.1f}"
 
 
-def table(spec, header, rows, caption, label, extra=None):
+def table_fn(spec, header, rows, caption, label, extra=None):
     body = [GEN, r"\begin{table}[tbp]", r"  \thesistablestyle", r"  \centering", r"  \small",
             rf"  \begin{{tabularx}}{{\textwidth}}{{@{{}}>{{\raggedright\arraybackslash}}X{spec}@{{}}}}",
             r"    \toprule"]
@@ -82,10 +65,76 @@ def table(spec, header, rows, caption, label, extra=None):
     return "\n".join(body)
 
 
+# ====================================================================== shared
+
+def ref_models():
+    """Reference models on the churn test split, read from experiments/benchmarks/benchmarks.csv."""
+    names = {"lr_l2": "Logistic regression (L2)", "ebm": "Explainable boosting machine"}
+    out = {}
+    for r in read(REPO / "experiments/benchmarks/benchmarks.csv"):
+        if r["dataset"] == "churn" and r["model_key"] in names:
+            out[r["model_key"]] = (names[r["model_key"]], float(r["test_value"]))
+    if set(out) != set(names):
+        raise SystemExit(f"benchmarks.csv: churn references missing: {set(names) - set(out)}")
+    return [out[k] for k in names]
+
+
+def paired_rows(table):
+    return [r for r in read(HERE / "ch7_exp3_paired.csv") if r["table"] == table]
+
+
+def pcell(r):
+    n_better = int(r["n_positive"])
+    ties = int(r["n_zero"])
+    tail = f"{n_better}/{int(r['n'])}" + (f" ({ties} tied)" if ties else "")
+    return rf"\makecell{{${float(r['median']):+.3f}{stars(r['p_holm'])}$\\{tail}}}"
+
+
+def grid_table(table, arms, upper, lower, caption, label, unit, halves):
+    """x-vs-y grid: cell (i, j) holds the comparison of arms i and j, first-listed minus second-listed;
+    the upper half (i < j) from stage ``upper``, the lower half (i > j) from stage ``lower``."""
+    rows = paired_rows(table)
+    fam = {int(r["family_size"]) for r in rows}
+    if len(fam) != 1:
+        raise SystemExit(f"{table}: inconsistent family sizes {fam}")
+    look = {(r["stage"], r["a"], r["b"]): r for r in rows}
+    body = []
+    row_arms, col_arms = (arms[:-1], arms[1:]) if lower is None else (arms, arms)
+    for a in row_arms:
+        i = arms.index(a)
+        cells = [a]
+        for b in col_arms:
+            j = arms.index(b)
+            if i == j:
+                cells.append("")
+                continue
+            stage, (x, y) = (upper, (a, b)) if i < j else (lower, (b, a))
+            if stage is None:
+                cells.append("")
+                continue
+            r = look.get((stage, x, y))
+            cells.append(pcell(r) if r else "--")
+        body.append(cells)
+    used = {k for k in look if (k[0] == upper or k[0] == lower)}
+    if len(used) != len(rows):
+        raise SystemExit(f"{table}: {len(rows) - len(used)} comparisons not shown in the grid")
+    key_txt = [r"  \par\smallskip\footnotesize\raggedright",
+               r"  Each cell compares two arms on the same " + unit + r": the median paired difference in test AUC, "
+               + (r"row minus column, and below it the number where the row arm is higher, "
+                  if lower is None else
+                  r"first-listed arm minus second-listed (row minus column above the diagonal, column minus row "
+                  r"below), and below it the number where the first-listed arm is higher, ")
+               + r"out of all (ties in brackets). "
+               + (halves + " " if halves else "") + r"Significance: two-sided exact sign test on the higher/lower counts, ties excluded, "
+               r"Holm--Bonferroni adjusted across the " + f"{fam.pop()}" + r" comparisons in this table; "
+               r"$^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$."]
+    return table_fn("c" * len(col_arms), [""] + [rf"\textit{{{a}}}" for a in col_arms], body, caption, label,
+                    key_txt)
+
+
 # ====================================================================== pruning
 
 def prune():
-    from graft_fg import sign_test  # the same two-sided exact sign test as the graft summaries
     rows = read(HERE / "repair.csv")
     prim = [r for r in rows if r["epochs_role"] in ("primary", "")]
     order = [("base", "Unedited network"), ("ftonly", "Fine-tune only"),
@@ -97,128 +146,124 @@ def prune():
         rr = [r for r in prim if r["condition"] == cond]
         if len(rr) != 10:
             raise SystemExit(f"repair.csv: {len(rr)} primary rows for {cond}, expected 10")
-        if {r["delta_reference"] for r in rr} != {"ftonly e500"}:
-            raise SystemExit(f"repair.csv {cond}: delta not against ft-only E500")
         a = st.median(float(r["test_auc"]) for r in rr)
         c = st.median(float(r["phenotype_connections_enabled"]) for r in rr)
-        if cond in ("base", "ftonly"):
-            d, rng, s_ = "--", "--", "--"
-        else:
-            t = sign_test([float(r["delta_test_auc_vs_ftonly"]) for r in rr])
-            ds = [float(r["delta_test_auc_vs_ftonly"]) for r in rr]
-            d = dstar(t["median"], t["sign_test_p"], 4)
-            rng = f"[{min(ds):+.4f}, {max(ds):+.4f}]".replace("-", "$-$")
-            s_ = pm(t["n_positive"], t["n_negative"], t["n_zero"])
-        out.append([name, auc(a), d, rng, s_, conn(c)])
-    return table("ccccc", ["", "Test AUC", r"Median $\Delta$", "[min, max]", r"+/$-$", "Connections"], out,
-                 "Explanation-guided pruning of the ten Churn networks: medians over networks, $\\Delta$ against "
-                 "fine-tuning only, fine-tuning 500 epochs.", "tab:ch7-ex3-prune", key("networks"))
+        out.append([name, auc(a), conn(c)])
+    out.append(r"\midrule")
+    out.append(r"\multicolumn{3}{@{}l}{\textit{Reference models}} \\")
+    out += [[name, auc(v), "--"] for name, v in ref_models()]
+    return table_fn("cc", ["", "Test AUC", "Connections"], out,
+                    "Explanation-guided pruning of the ten Churn networks: medians over networks, fine-tuning "
+                    "500 epochs; reference models on the same test split.", "tab:ch7-ex3-prune")
+
+
+def prune_paired():
+    return grid_table("prune", ["Prune all + ft", "Prune flagged + ft", "Prune all, no ft", "Fine-tune only",
+                                "Unedited"], "", None,
+                      "Explanation-guided pruning of the ten Churn networks: paired comparisons.",
+                      "tab:ch7-ex3-prune-paired", "networks", "")
 
 
 # ====================================================================== knockout and rescue
 
+def rescue_cases():
+    cases = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "d2" and r["regime"] == "es"]
+    if len(cases) != 35:
+        raise SystemExit(f"{len(cases)} early-stopping knockout-and-rescue cases, expected 35")
+    return cases
+
+
 def rescue():
-    cases = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "d2"]
-    summ = {(r["quantity"], r["scope"]): r for r in read(HERE / "kaiming_sham_summary.csv")
-            if r["study"] == "d2"}
+    # the brief's expected 500-epoch values must still reproduce from the files
+    e500 = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "d2" and r["regime"] == ""]
+    for k, v in EXPECTED_RESCUE.items():
+        m = st.median(float(r[k]) for r in e500)
+        if round(m, 3) != v:
+            raise SystemExit(f"knockout and rescue (500 epochs): median {k} {m:.4f} does not reproduce "
+                             f"the expected {v}. Stopping.")
+    cases = rescue_cases()
     n = len(cases)
     med = {q: st.median(float(r[q]) for r in cases) for q in
            ["base", "ko", "alias_refit", "alias_refit_ft", "ksham_refit", "ksham_refit_ft",
             "wrong_refit", "wrong_refit_ft"]}
-    for k, v in EXPECTED_RESCUE.items():
-        if round(med[k], 3) != v:
-            raise SystemExit(f"knockout and rescue: median {k} {med[k]:.4f} does not reproduce "
-                             f"the expected {v}. Stopping.")
     sel = read(HERE / "rescue2_selection.csv")
     s0 = next(r for r in sel if r["kind"] == "summary")
     n_pairs, n_feat = int(s0["n_cases"]), int(s0["n_recipient_features"])
-    rf = [r for r in read(HERE / "rescue2.csv") if r["kind"] == "rescue_fraction" and r["status"] == "ok"
-          and r["case"] in {c["case"] for c in cases}]
+    names = {c["case"] for c in cases}
+    rf = [r for r in read(HERE / "rescue2_es.csv") if r["kind"] == "rescue_fraction" and r["status"] == "ok"
+          and r["case"] in names]
     rf4 = st.median(float(r["rescue_fraction_4"]) for r in rf)
     rf5 = st.median(float(r["rescue_fraction_5"]) for r in rf)
+    rows = [["Unedited network", auc(med["base"]), "--"],
+            ["Knockout", auc(med["ko"]), "--"],
+            ["Knockout + alias", auc(med["alias_refit"]), auc(med["alias_refit_ft"])],
+            ["Knockout + random weights (Kaiming)", auc(med["ksham_refit"]), auc(med["ksham_refit_ft"])],
+            ["Knockout + wrong-family feature", auc(med["wrong_refit"]), auc(med["wrong_refit_ft"])],
+            r"\midrule",
+            ["Median rescue fraction, alias", f"{rf4:.2f}", f"{rf5:.2f}"]]
+    return table_fn("cc", ["", "Refit", "Refit + fine-tune"], rows,
+                    f"Knockout and rescue on Churn: median test AUC over {n} cases ({n_pairs} alias pairs from "
+                    f"{n_feat} recipient features, {n} grafted; one node-id collision). Fine-tuning with early stopping.",
+                    "tab:ch7-ex3-rescue")
 
-    def two(x, y):
-        return [rf"\multicolumn{{2}}{{c}}{{{x}}}", rf"\multicolumn{{2}}{{c}}{{{y}}}"]
-    a = [["Unedited network", *two(auc(med["base"]), "--")],
-         ["Knockout", *two(auc(med["ko"]), "--")],
-         ["Knockout + alias", *two(auc(med["alias_refit"]), auc(med["alias_refit_ft"]))],
-         ["Knockout + random weights (Kaiming)", *two(auc(med["ksham_refit"]), auc(med["ksham_refit_ft"]))],
-         ["Knockout + wrong-family feature", *two(auc(med["wrong_refit"]), auc(med["wrong_refit_ft"]))]]
-    feat_scope = f"over {n_feat} recipient features"
-    deltas = [("Alias $-$ random weights, refit", "alias_refit - ksham_refit"),
-              ("Alias $-$ wrong family, refit", "alias_refit - wrong_refit"),
-              ("Alias $-$ knockout, refit", "alias_refit - ko"),
-              ("Alias $-$ random weights, refit + fine-tune", "alias_refit_ft - ksham_refit_ft"),
-              ("Alias $-$ wrong family, refit + fine-tune", "alias_refit_ft - wrong_refit_ft")]
 
-    def cells(r):
-        return [dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])]
-    b = [[name, *cells(summ[(q, "over cases")]), *cells(summ[(q, feat_scope)])] for name, q in deltas]
-    rows = ([r"\multicolumn{5}{@{}l}{\textit{A. Median test AUC over " + f"{n} cases" + r"}} \\",
-             r" & \multicolumn{2}{c}{\textit{Refit}} & \multicolumn{2}{c}{\textit{Refit + fine-tune}} \\"]
-            + a
-            + [r"\midrule", r"\multicolumn{5}{@{}l}{\textit{B. Paired $\Delta$ test AUC}} \\",
-               r" & \multicolumn{2}{c}{\textit{Over " + f"{n} cases" + r"}} & \multicolumn{2}{c}{\textit{Over "
-               + f"{n_feat}" + r" recipient features}} \\",
-               r" & Median $\Delta$ & +/$-$ & Median $\Delta$ & +/$-$ \\"] + b
-            + [r"\midrule", " & ".join(["Median rescue fraction", *two(f"{rf4:.2f}", f"{rf5:.2f}")]) + r" \\"])
-    return table("cccc", None, rows,
-                 f"Knockout and rescue on Churn: {n_pairs} alias pairs from {n_feat} recipient features, "
-                 f"{n} grafted (one node-id collision). Fine-tuning 500 epochs.",
-                 "tab:ch7-ex3-rescue", key("cases or recipient features (each feature's median over its aliases)"))
+def rescue_paired():
+    n = len(rescue_cases())
+    return grid_table("rescue", ["Alias", "Random weights", "Wrong family", "Knockout"], "refit",
+                      "refit + fine-tune",
+                      f"Knockout and rescue on Churn: paired comparisons over {n} cases.",
+                      "tab:ch7-ex3-rescue-paired", "cases",
+                      "Above the diagonal: after the refit; below: after refit + fine-tune (knockout + fine-tune "
+                      "is not an arm).")
 
 
 # ====================================================================== MONK-2
 
-def monk2():
-    """Early stopping only (Mike, 29 Nov 2026: the 500-epoch rows add little for grafting)."""
+def monk2_meta():
     cases = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "f2" and r["regime"] == "es"]
-    summ = {(r["quantity"], r["scope"]): r for r in read(HERE / "kaiming_sham_summary.csv")
-            if r["study"] == "f2" and r["regime"] == "es"}
-    n_cases = len(cases)
-    n_rec = len({c["recipient_seed"] for c in cases})
     n_val = json.loads((HERE / "monk2_val_split.json").read_text())["n_val"]
     n_test = {int(r["n_test"]) for r in read(REPO / "experiments/10seed/runs.csv") if r["dataset"] == "monk2"}
     if len(n_test) != 1:
         raise SystemExit(f"MONK-2 test sizes differ: {n_test}")
-    n_test = n_test.pop()
+    return cases, len(cases), len({c["recipient_seed"] for c in cases}), \
+        len({c["case"].split("-", 1)[1] for c in cases}), n_test.pop(), n_val
+
+
+def monk2():
+    """Early stopping only (Mike, 29 Nov 2026)."""
+    cases, n_cases, n_rec, n_donors, n_test, n_val = monk2_meta()
+    summ = {(r["quantity"], r["scope"]): r for r in read(HERE / "kaiming_sham_summary.csv")
+            if r["study"] == "f2" and r["regime"] == "es"}
     sc = f"median over {n_cases} cases"
 
-    def one(v):
-        return rf"\multicolumn{{2}}{{c}}{{{v}}}"
+    def at1(q):
+        return f"{int(float(summ[(q, sc)]['count_at_1']))}/{n_cases}"
+    rows = [["Unedited network", auc(summ[("base", sc)]["median"]), "--"],
+            ["Graft", auc(summ[("graft_refit", sc)]["median"]), auc(summ[("graft_refit_ft", sc)]["median"])],
+            [r"\quad cases at 1.000", at1("graft_refit"), at1("graft_refit_ft")],
+            ["Random weights (Kaiming)", auc(summ[("ksham_refit", sc)]["median"]),
+             auc(summ[("ksham_refit_ft", sc)]["median"])],
+            [r"\quad cases at 1.000", at1("ksham_refit"), at1("ksham_refit_ft")]]
+    return table_fn("cc", ["", "Refit", "Refit + fine-tune"], rows,
+                    f"Grafting the missing rule into MONK-2: median test AUC over {n_cases} cases ({n_rec} recipients "
+                    f"$\\times$ {n_donors} donor gates), {n_test} test rows; fine-tuning with early stopping on "
+                    f"{n_val} validation rows.", "tab:ch7-ex3-monk2")
 
-    def med_row(name, q):
-        return [name, one(auc(summ[(q, sc)]["median"]))]
 
-    def at1_row(q):
-        return [r"\quad cases at 1.000", one(f"{int(float(summ[(q, sc)]['count_at_1']))}/{n_cases}")]
-    rows = [r"\multicolumn{3}{@{}l}{\textit{A. Median test AUC over " + f"{n_cases} cases" + r"}} \\",
-            med_row("Unedited network", "base"),
-            med_row("Graft + refit", "graft_refit"),
-            med_row("Random weights (Kaiming) + refit", "ksham_refit"),
-            med_row("Graft + refit + fine-tune", "graft_refit_ft"), at1_row("graft_refit_ft"),
-            med_row("Random weights (Kaiming) + refit + fine-tune", "ksham_refit_ft"), at1_row("ksham_refit_ft"),
-            r"\midrule",
-            r"\multicolumn{3}{@{}l}{\textit{B. Paired $\Delta$ test AUC, graft $-$ random weights}} \\",
-            r" & Median $\Delta$ & +/$-$ \\"]
-    rec_scope = f"over {n_rec} recipients"
-    for name, q, scope in (("Refit, over cases", "graft_refit - ksham_refit", "over cases"),
-                           ("Refit + fine-tune, over cases", "graft_refit_ft - ksham_refit_ft", "over cases"),
-                           ("Refit, per recipient", "graft_refit - ksham_refit", rec_scope),
-                           ("Refit + fine-tune, per recipient", "graft_refit_ft - ksham_refit_ft", rec_scope)):
-        r = summ[(q, scope)]
-        rows.append([name, dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])])
-    n_donors = len({c["case"].split("-", 1)[1] for c in cases})
-    return table("cc", None, rows,
-                 f"Grafting the missing rule into MONK-2: {n_cases} cases ({n_rec} recipients $\\times$ "
-                 f"{n_donors} donor gates), {n_test} test rows; fine-tuning with early stopping on {n_val} "
-                 "validation rows.",
-                 "tab:ch7-ex3-monk2", key("cases or recipients (each recipient's median over its cases)"))
+def monk2_paired():
+    cases, n_cases, *_ = monk2_meta()
+    return grid_table("monk2", ["Graft", "Random weights", "Unedited"], "refit", "refit + fine-tune",
+                      f"Grafting the missing rule into MONK-2: paired comparisons over {n_cases} cases.",
+                      "tab:ch7-ex3-monk2-paired", "cases",
+                      "Above the diagonal: after the refit; below: after refit + fine-tune (the unedited network "
+                      "is the same in both).")
 
 
 def main():
     OUT.mkdir(exist_ok=True)
-    for name, fn in (("ch7-ex3-prune", prune), ("ch7-ex3-rescue", rescue), ("ch7-ex3-monk2", monk2)):
+    for name, fn in (("ch7-ex3-prune", prune), ("ch7-ex3-prune-paired", prune_paired),
+                     ("ch7-ex3-rescue", rescue), ("ch7-ex3-rescue-paired", rescue_paired),
+                     ("ch7-ex3-monk2", monk2), ("ch7-ex3-monk2-paired", monk2_paired)):
         (OUT / f"{name}.tex").write_text(fn())
         print(f"wrote {OUT / name}.tex")
 
