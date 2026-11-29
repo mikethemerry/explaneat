@@ -164,6 +164,21 @@ generation 99, is +0.038 [+0.034, +0.041], 10/10 seeds (p = 0.002). D3 gives +0.
   training is enough capacity in a 17-input Boolean problem. The real gate is worse than the
   sham in only 1/14 cases in ES (r6, −0.004) and 2/14 in E500 (r4, −0.014 and −0.003).
 - **Caveats:** the ES validation set has 69 rows, and an 87-row test set.
+- **Kaiming sham (amendment K; `kaiming_sham_f2.csv`, `kaiming_sham_summary.csv`):**
+  - **Setup:** Kaiming normal on the sparse fan-in, grafted biases 0, 10 draws per case (seeds
+    1000–1009), each case's value its median over the draws. Every rebuilt graft + refit
+    reproduced its committed test AUC. No unit needed a redraw, and none was dead after the
+    draw, the refit or the fine-tune.
+  - **Median test AUC over the 14 cases (ES; E500 in brackets):**
+    - Kaiming sham + refit: 0.753 [0.752], against graft + refit 0.920 [0.920];
+    - Kaiming sham + refit + ft: 0.952 [0.863], with 3/14 cases at 1.000 [2/14];
+    - graft + refit + ft: 12/14 [8/14] cases at 1.000.
+  - **Δ graft − Kaiming sham:**
+    - refit: +0.092 [+0.094], 14/0 [14/0]; per recipient 7/0 [7/0];
+    - refit + ft: +0.046 [+0.133], 11/0 with 3 ties [10/2 with 2 ties]; per recipient 6/0
+      with 1 tie [5/1 with 1 tie].
+  - **Against the N(0,1) sham:** the Kaiming sham recovers the rule less often (3/14 against
+    7/14 cases at 1.000 in ES). The N(0,1) rows above stay as the secondary comparison.
 - **Wrong-family control (Ch 7 Experiment 3, step 2; `monk2_wrong_family_check.csv`, train
   only):** no part of a correct seed qualifies as a wrong-family donor for any of the 14 cases.
   - The only non-gate leaf with a readout edge is s7 `a4_a5_first_value_pool`.

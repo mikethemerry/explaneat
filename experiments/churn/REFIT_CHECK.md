@@ -34,3 +34,44 @@ Regenerate:
 PGOPTIONS='-c default_transaction_read_only=on' DATABASE_URL=postgresql://localhost/explaneat_dev \
   uv run python experiments/churn/refit_check.py
 ```
+
+## Kaiming sham refits (amendment K)
+
+The same check on the readout refit of the Kaiming sham (condition K8, `RESCUE2_REINIT_PLAN.md` amendment K): 35 cases x 10 draws (seeds 1000-1009); per-refit rows in `refit_check_kaiming.csv`.
+
+| Condition | Refits | Train log-loss | Readout weights (max abs) | Output bias | Test AUC | Backprop met tolerance | Epochs, median (range) |
+|---|---|---|---|---|---|---|---|
+| K8 (Kaiming sham) | 350 | 1.56e-07 / 2.35e-02 | 4.78e-03 / 4.88e+01 | 2.00e-03 / 8.27e-01 | 3.30e-05 / 4.22e-02 | 337/350 | 339 (22–20000) |
+
+**Refits where the two disagree on the fit** (|train log-loss difference| > 0.0001, or backprop reached the epoch cap):
+
+| Case | Draw | Train log-loss diff | Readout weights (max abs) | Output bias | Test AUC diff | Epochs |
+|---|---|---|---|---|---|---|
+| r1-dayUsageHinges-d0-day_charge_no_voicemail | 1004 | +3.67e-03 | 15.4 | +0.511 | +0.00212 | 20000 (cap) |
+| r1-serviceCallsHinges-d5-csc_threshold_low_day | 1004 | +9.54e-05 | 0.896 | +0.0394 | -0.00044 | 20000 (cap) |
+| r1-serviceCallsHinges-d6-service_calls_low_day_usage | 1004 | +2.35e-02 | 48.8 | +0.488 | -0.04219 | 20000 (cap) |
+| r1-serviceCallsHinges-d6-service_calls_low_day_usage | 1007 | +8.84e-03 | 0.114 | +0.00183 | +0.00846 | 20000 (cap) |
+| r3-csc_threshold-d9-csc_hinges | 1008 | +1.69e-04 | 0.461 | +0.0848 | +0.00007 | 879 |
+| r4-csc_threshold-d9-csc_hinges | 1008 | +1.94e-04 | 0.481 | +0.0928 | -0.00036 | 694 |
+| r4-day_eve_minutes_hinge-d0-heavy_usage_and_service_tradeoff | 1004 | +6.89e-04 | 9.51 | -0.0787 | +0.00144 | 20000 (cap) |
+| r4-day_eve_minutes_hinge-d1-totalChargeChain | 1000 | +1.02e-02 | 0.228 | -0.045 | -0.00264 | 20000 (cap) |
+| r4-day_eve_minutes_hinge-d1-totalChargeChain | 1004 | +9.01e-04 | 8.17 | -0.0587 | -0.00178 | 20000 (cap) |
+| r4-day_eve_minutes_hinge-d1-totalChargeChain | 1006 | +8.28e-03 | 0.133 | +0.0191 | -0.00677 | 20000 (cap) |
+| r4-day_eve_minutes_hinge-d3-day_eve_usage | 1004 | +2.78e-04 | 15.7 | -0.00444 | -0.00031 | 236 |
+| r5-csc_threshold_low_day-d6-service_calls_low_day_usage | 1004 | +3.18e-03 | 18.6 | +0.181 | -0.00825 | 20000 (cap) |
+| r5-csc_threshold_low_day-d6-service_calls_low_day_usage | 1007 | +6.57e-03 | 0.127 | +0.0341 | -0.00565 | 20000 (cap) |
+| r6-day_charge_no_voicemail-d0-day_charge_no_voicemail | 1004 | +8.35e-03 | 24.2 | +0.827 | -0.00468 | 20000 (cap) |
+| r6-heavy_day_eve_usage-d0-heavy_usage_and_service_tradeoff | 1004 | +1.33e-03 | 15.6 | -0.114 | +0.00270 | 20000 (cap) |
+| r6-heavy_day_eve_usage-d1-totalChargeChain | 1000 | +3.99e-04 | 0.498 | +0.0524 | +0.00026 | 1456 |
+| r6-heavy_day_eve_usage-d1-totalChargeChain | 1004 | +2.29e-03 | 14 | -0.093 | -0.00105 | 20000 (cap) |
+| r6-heavy_day_eve_usage-d1-totalChargeChain | 1006 | +1.62e-04 | 0.126 | +0.0263 | +0.00026 | 528 |
+| r8-csc_lowusage_hinge-d2-csc_usage_gate | 1004 | +2.39e-04 | 11.7 | -0.0168 | -0.00078 | 494 |
+
+Sign of the differences over the 350 Kaiming refits (backprop higher / lower than Newton): train log-loss 350/0, test AUC 147/189.
+
+Regenerate:
+
+```bash
+PGOPTIONS='-c default_transaction_read_only=on' DATABASE_URL=postgresql://localhost/explaneat_dev \
+  uv run python experiments/churn/refit_check.py --kaiming
+```

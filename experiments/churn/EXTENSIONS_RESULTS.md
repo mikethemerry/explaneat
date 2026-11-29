@@ -262,6 +262,56 @@ So the ES result shows that the alias starts at a validation optimum and the con
 it under this stopping rule. It does not show that the controls can't reach it at all: at fixed
 E = 500 they nearly did.
 
+### D2 with the Kaiming sham (amendment K; `kaiming_sham_d2.csv`, `kaiming_sham_summary.csv`)
+
+**What changed:**
+- The sham now draws its grafted weights from Kaiming normal on the sparse fan-in, with
+  grafted biases 0. A unit dead at draw is redrawn, up to 10 times.
+- 10 draws per case, seeds 1000–1009; each case's value is its median over the draws.
+- The N(0,1) sham rows above stay as the secondary comparison.
+- Fixed E = 500. The other conditions are read from `rescue2.csv`.
+- Every rebuilt alias + refit reproduced its `rescue2.csv` test AUC.
+
+**Median test AUC over the 35 cases:**
+
+| | refit | refit + ft |
+|---|---|---|
+| alias | 0.892 | 0.890 |
+| Kaiming sham | 0.864 | 0.885 |
+| N(0,1) sham | 0.872 | 0.884 |
+| wrong family | 0.857 | 0.887 |
+
+**Deltas:**
+
+| Δ | Over 35 cases | Over 19 recipient features |
+|---|---|---|
+| alias + refit − Kaiming sham + refit | +0.026, 35/0 | +0.028, 19/0 |
+| alias + refit + ft − Kaiming sham + refit + ft | +0.004, 29/6, p = 0.0001 | +0.004, 15/4, p = 0.02 |
+
+**Redraws and dead units:**
+- Over the 350 draws, 64 needed at least one redraw (151 redraws in total).
+- No unit was still dead after the draw or after the refit.
+- After the fine-tune, 30 of the 1,130 grafted units were dead.
+
+**Reading:**
+- The Kaiming sham is a weaker refit-only control than N(0,1): 0.864 against 0.872.
+- After fine-tuning it is about as strong (0.885 against 0.884). Yet the alias beats it in 29
+  of 35 cases, against 24/11 for the N(0,1) sham.
+- The explained weights keep a small, consistent edge over a well-scaled random init of the
+  same topology.
+- Refit check on the Kaiming refits: `REFIT_CHECK.md`, last section.
+
+Regenerate, in order (read only; each was run twice, byte-identical):
+
+```bash
+export DATABASE_URL=postgresql://localhost/explaneat_dev PYTHONHASHSEED=0
+for i in 0 1 2 3; do uv run python experiments/churn/run_kaiming_sham.py --study d2 --shard $i/4; done
+uv run python experiments/churn/run_kaiming_sham.py --study d2 --merge 4   # kaiming_sham_d2.csv
+uv run python experiments/churn/run_kaiming_sham.py --study f2             # kaiming_sham_f2.csv
+uv run python experiments/churn/summarise_kaiming_sham.py                  # kaiming_sham_cases.csv, kaiming_sham_summary.csv
+uv run python experiments/churn/refit_check.py --kaiming                   # refit_check_kaiming.csv, REFIT_CHECK.md
+```
+
 ## E. Re-initialisation consistency: given a topology, how consistent are the weights?
 
 ### E2, network level (`reinit_network.csv`, `reinit_network_es.csv`)
