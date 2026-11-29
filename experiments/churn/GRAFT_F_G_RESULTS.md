@@ -164,6 +164,12 @@ generation 99, is +0.038 [+0.034, +0.041], 10/10 seeds (p = 0.002). D3 gives +0.
   training is enough capacity in a 17-input Boolean problem. The real gate is worse than the
   sham in only 1/14 cases in ES (r6, −0.004) and 2/14 in E500 (r4, −0.014 and −0.003).
 - **Caveats:** the ES validation set has 69 rows, and an 87-row test set.
+- **Wrong-family control (Ch 7 Experiment 3, step 2; `monk2_wrong_family_check.csv`, train
+  only):** no part of a correct seed qualifies as a wrong-family donor for any of the 14 cases.
+  - The only non-gate leaf with a readout edge is s7 `a4_a5_first_value_pool`.
+  - It fails on two counts: its train restore gain is 0, and its |r| with the gate is at least
+    0.33.
+  - So F2 has no wrong-family arm.
 
 ## F3: does a graft speed evolution? (`evolve_graft_s{0,1,2}.csv`; descriptive, 3 seeds)
 
