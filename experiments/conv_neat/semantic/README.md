@@ -59,3 +59,21 @@ uv run python experiments/conv_neat/semantic/readout.py figures
 | `readout/signature_cards.png`, `signatures_structures.png`, `signatures_maps.png` | the figures |
 
 Both stages were run twice and their outputs are byte-identical.
+
+## Signal cards: each signature cell on the images
+
+A signal is one structure's term in one digit's score. `signals.py` gives every cell of the signatures with
+|evidence| at least 1.5 logits (a design choice; 36 cells) a card: how the signal votes for that digit on
+each digit's images (who else gets the same vote); that digit's discovery images with the most and the least
+per-image evidence from the signal (exact terms; images the network gets wrong are framed, with the predicted
+digit); and, as a viewing aid, the mean of the map that carries most of the signal on that digit, on all
+images, and the difference.
+
+```bash
+uv run python experiments/conv_neat/semantic/signals.py compute   # needs readout/readout.json
+uv run python experiments/conv_neat/semantic/signals.py figures
+```
+
+Files: `signals/signals.json` (cells, votes, image rows, mean maps), `signals/own_digit_evidence.csv.gz`
+(every discovery image's per-structure evidence for its own digit), `signals/cards/d<digit>_<structure>.png`,
+`signals/cards.json` (index). Both stages were run twice and their outputs are byte-identical.
