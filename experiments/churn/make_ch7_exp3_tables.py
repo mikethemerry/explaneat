@@ -155,7 +155,7 @@ def rescue():
         return [dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])]
     b = [[name, *cells(summ[(q, "over cases")]), *cells(summ[(q, feat_scope)])] for name, q in deltas]
     rows = ([r"\multicolumn{5}{@{}l}{\textit{A. Median test AUC over " + f"{n} cases" + r"}} \\",
-             r" & \multicolumn{2}{c}{\textit{Readout refit}} & \multicolumn{2}{c}{\textit{Refit + fine-tune}} \\"]
+             r" & \multicolumn{2}{c}{\textit{Refit}} & \multicolumn{2}{c}{\textit{Refit + fine-tune}} \\"]
             + a
             + [r"\midrule", r"\multicolumn{5}{@{}l}{\textit{B. Paired $\Delta$ test AUC}} \\",
                r" & \multicolumn{2}{c}{\textit{Over " + f"{n} cases" + r"}} & \multicolumn{2}{c}{\textit{Over "

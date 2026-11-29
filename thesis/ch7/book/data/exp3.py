@@ -66,7 +66,7 @@ EXP = {
          "restored)."],
         ["Graft procedure", "A donor part (its subgraph and its trained weights) is copied into the recipient, "
          "wired from the recipient's own inputs, and its exit connected to the output. **Refit** = a logistic "
-         "refit of the output readout only; **ft** = the masked fine-tune above. In knockout-and-rescue (D2) a "
+         "refit of the output weights only (every other weight fixed); **ft** = the masked fine-tune above. In knockout-and-rescue (D2) a "
          "recipient feature is first switched off (KO) and an **alias** from another seed (r ≥ 0.9 with the "
          "knocked-out feature, a different representation, knockout cost ≥ 0.005) is grafted in its place. "
          "Selections were made on train and committed before any test evaluation."],
@@ -123,13 +123,13 @@ EXP = {
             "id": "e3-swap",
             "title": "Knockout and rescue: swapping in another network's realisation of the same signal (D2)",
             "lead": ("Switch off a feature, graft in the matching feature from a different network with its own trained "
-                     "weights, and refit only the readout: about 94% of what was lost comes back, and it beats the same "
+                     "weights, and refit only its output weights: about 94% of what was lost comes back, and it beats the same "
                      "wiring with random (Kaiming) weights in every one of 35 cases."),
             "tables": [
                 {
                     "caption": "Median test AUC over 35 alias cases (fixed E = 500 where ft)",
                     "source": "experiments/churn/rescue2.csv and " + _K + "; thesis table ch7-ex3-rescue.tex",
-                    "headers": ["Condition", "Readout refit", "Refit + ft"],
+                    "headers": ["Condition", "Refit", "Refit + ft"],
                     "rows": [
                         ["base", "0.895", "—"], ["knockout", "0.848", "—"],
                         ["knockout + alias", _a("d2", "alias_refit", "median over 35 cases"), _a("d2", "alias_refit_ft", "median over 35 cases")],
@@ -169,7 +169,7 @@ EXP = {
                 "Rescue fraction (AUC_x − KO) / (base − KO): median 0.94 with refit only, 0.95 with refit + fine-tune. (source: experiments/churn/rescue2.csv)",
                 "Kaiming sham draws: " + _n("d2", "draws with any redraw", "e500", "count_at_1") + " of " + _n("d2", "draws with any redraw", "e500", "total") + " draws needed a redraw of a dead unit (" + _n("d2", "redraws (sum over units and draws)", "e500", "count_at_1") + " redraws in total); no unit was dead after the draw or the refit; " + _n("d2", "grafted units dead after the fine-tune", "e500", "count_at_1") + " of " + _n("d2", "grafted units dead after the fine-tune", "e500", "total") + " grafted units were dead after the fine-tune. (source: " + _K + ")",
                 "After 500 epochs of fine-tuning the alias stays ahead of the Kaiming sham in most cases but draws level with the wrong-family feature. Relearning (KO + ft) is not in the thesis (scope decision 29 Nov 2026) (alias + refit + ft − KO + ft +0.010, 30/5). (source: experiments/churn/EXTENSIONS_RESULTS.md §D2)",
-                "Refit check (D2's Newton readout refit against masked backprop on the same parameters): for the alias, N(0,1) sham and wrong-family refits the largest test AUC difference is 0.00085; for the 350 Kaiming sham refits it is 0.042, in refits where backprop hit its 20,000-epoch cap, and Newton has the lower train log-loss in all 350. (source: experiments/churn/REFIT_CHECK.md, refit_check_kaiming.csv)",
+                "Refit check (D2's Newton refit of the output weights against masked backprop on the same parameters): for the alias, N(0,1) sham and wrong-family refits the largest test AUC difference is 0.00085; for the 350 Kaiming sham refits it is 0.042, in refits where backprop hit its 20,000-epoch cap, and Newton has the lower train log-loss in all 350. (source: experiments/churn/REFIT_CHECK.md, refit_check_kaiming.csv)",
             ],
             "cards": [],
         },
@@ -177,7 +177,7 @@ EXP = {
             "id": "e3-monk2",
             "title": "MONK-2: grafting the missing rule into the wrong networks (F2)",
             "lead": ("Seven of the ten MONK-2 networks never learned the full rule. Grafting the correct networks' "
-                     "low-count gate and refitting the readout lifts them from 0.767 to 0.920, while the same wiring with "
+                     "low-count gate and refitting its output weights lifts them from 0.767 to 0.920, while the same wiring with "
                      "random (Kaiming) weights stays at the unedited level; fine-tuning then puts all seven at test AUC ≥ 0.996."),
             "tables": [
                 {
@@ -206,7 +206,7 @@ EXP = {
             ],
             "bullets": [
                 "ρ(graft + refit − base, novelty) = +0.90 [0.58, 1.00]: the more of the gate the recipient lacks, the bigger the gain. (source: experiments/churn/graft_fg_summary.csv; GRAFT_F_G_RESULTS.md §F2)",
-                "No wrong-family control: no part of a correct network qualifies (the only non-gate leaf with a readout edge has train restore gain 0 and |r| ≥ 0.33 with the gate). (source: experiments/churn/monk2_wrong_family_check.csv)",
+                "No wrong-family control: no part of a correct network qualifies (the only non-gate leaf with an edge to the output has train restore gain 0 and |r| ≥ 0.33 with the gate). (source: experiments/churn/monk2_wrong_family_check.csv)",
                 "The N(0,1) sham recovers the rule after fine-tuning more often than the Kaiming sham: one random ReLU on the same inputs plus training is enough capacity in a 17-input Boolean problem. (source: experiments/churn/GRAFT_F_G_RESULTS.md §F2)",
                 "Kaiming sham draws on MONK-2: no redraws and no dead units at any stage. (source: " + _K + ")",
             ],
@@ -276,7 +276,7 @@ EXP = {
     "discussion": [
         ("An explanation names parts precisely enough to act on them. Pruning the state connections it flags "
          "as unsupported raises test AUC on all ten Churn networks while halving their size. Swapping in another "
-         "network's realisation of a knocked-out signal, with only a readout refit, recovers about 94% of the loss "
+         "network's realisation of a knocked-out signal, with only its output weights refit, recovers about 94% of the loss "
          "and beats the same wiring with Kaiming random weights in 35 of 35 cases; on MONK-2 the correct networks' "
          "gate, grafted and refit, lifts the wrong networks from 0.767 to 0.920 where the random-weight graft stays "
          "at the unedited level, and with fine-tuning fixes all seven."),
