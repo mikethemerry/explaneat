@@ -11,7 +11,9 @@ thesis/ch7/figures/):
 - ex3-rescue-deltas: per-case paired differences in test AUC of the alias against each control, after the
   refit and after refit + fine-tune (kaiming_sham_cases.csv, early stopping), with Holm-adjusted sign-test
   stars (ch7_exp3_paired.csv);
-- ex3-monk2-cases: test AUC of each MONK-2 case per arm (kaiming_sham_cases.csv, early stopping).
+- ex3-monk2-cases: test AUC of each MONK-2 case per arm (kaiming_sham_cases.csv, early stopping);
+- ex3-alias-realisations: four realisations of one Churn signal from four networks, their subgraphs and
+  responses (alias_examples.json, alias_examples.py).
 
 Style as the other Chapter 7 figures (thesis/ch7/exp2/make_assets.py: serif text, Okabe-Ito colours,
 vector PDF without dates, 300 dpi PNG); the values below are design choices, restated here because
@@ -209,11 +211,97 @@ def monk2_cases(plt):
                 "arm.")
 
 
+# ====================================================================== four realisations of one signal
+
+SHORT = {"total day minutes": "day min", "total day charge": "day charge", "total eve minutes": "eve min",
+         "total eve charge": "eve charge", "number customer service calls": "service calls",
+         "total intl minutes": "intl min", "number vmail messages": "vmail msgs"}
+
+
+def short(f):
+    return SHORT.get(f, f.replace("state:", "state "))
+
+
+def draw_subgraph(ax, part):
+    """Inputs left, hidden units by depth, the output right; edge colour = sign, width = |weight|."""
+    ins = part["inputs"]
+    hid = part["hidden"]
+    maxd = max(h["depth"] for h in hid)
+    pos = {}
+    for k, i in enumerate(ins):
+        pos[i["id"]] = (0.0, 1 - (k + 0.5) / len(ins))
+    for d in range(1, maxd + 1):
+        layer = [h for h in hid if h["depth"] == d]
+        for k, h in enumerate(layer):
+            y = 1 - (k + 0.5) / len(layer)
+            if len(layer) == 1:   # a chain of single units: stagger, so edges do not run through units
+                y += 0.12 if d % 2 else -0.12
+            pos[h["id"]] = (d, y)
+    out_x = maxd + 1
+    pos["out"] = (out_x, 0.5)
+    wmax = max(abs(e["w"]) for e in part["edges"])
+    for e in part["edges"]:
+        a = pos[e["from"]]
+        b = pos["out"] if e["to"] == 0 else pos[e["to"]]
+        ax.plot([a[0], b[0]], [a[1], b[1]], color=OI["blue"] if e["w"] > 0 else OI["red"],
+                lw=0.4 + 1.8 * abs(e["w"]) / wmax, alpha=0.85, zorder=1, solid_capstyle="round")
+    for i in ins:
+        x, y = pos[i["id"]]
+        ax.scatter([x], [y], s=16, color="white", edgecolor="0.3", lw=0.7, zorder=3)
+        ax.text(x - 0.12, y, short(i["feature"]), ha="right", va="center", fontsize=6.5)
+    for h in hid:
+        x, y = pos[h["id"]]
+        ax.scatter([x], [y], s=34, color=OI["orange"], edgecolor="0.25", lw=0.6, zorder=3)
+    ax.scatter([out_x], [0.5], s=40, marker="s", color="0.85", edgecolor="0.25", lw=0.6, zorder=3)
+    ax.text(out_x, 0.5 - 0.09, "logit", ha="center", va="top", fontsize=6.5)
+    ax.set_xlim(-1.6, out_x + 0.5)
+    ax.set_ylim(-0.05, 1.05)
+    ax.axis("off")
+
+
+def alias_realisations(plt):
+    d = json.loads((HERE / "alias_examples.json").read_text())
+    parts, x = d["parts"], d["day_minutes"]
+    eve, q = d["eve_minutes_levels"], d["eve_quantiles"]
+    shades = [OI["sky"], OI["blue"], "#08306B"]
+    fig, axes = plt.subplots(2, len(parts), figsize=(TEXTWIDTH_IN, 3.6),
+                             gridspec_kw={"height_ratios": [1.15, 1]})
+    for c, part in enumerate(parts):
+        n = part["n_hidden"]
+        draw_subgraph(axes[0, c], part)
+        axes[0, c].set_title(f"Network {part['seed']}: {n} hidden unit{'s' if n != 1 else ''}", fontsize=8)
+        ax = axes[1, c]
+        for curve, ev, qq, col in zip(part["eve_curves"], eve, q, shades):
+            ax.plot(x, curve, color=col, lw=1.2, label=f"{ev:.0f} ({qq}th pct.)")
+        ax.set_xlabel("Daytime minutes")
+        if c == 0:
+            ax.set_ylabel("Contribution to logit")
+        else:
+            ax.tick_params(labelleft=False)
+    ymin = min(min(min(cv) for cv in p["eve_curves"]) for p in parts)
+    ymax = max(max(max(cv) for cv in p["eve_curves"]) for p in parts)
+    for ax in axes[1]:
+        ax.set_ylim(ymin - 0.25, ymax + 0.25)
+    axes[1, 0].legend(title="Evening minutes", fontsize=6.5, title_fontsize=6.5, loc="upper left")
+    fig.tight_layout(h_pad=0.6, w_pad=0.4)
+    save(fig, "ex3-alias-realisations", {"day_minutes": x, "eve_levels": eve,
+                                         "parts": [{"seed": p["seed"], "name": p["name"],
+                                                    "curves": p["eve_curves"], "edges": p["edges"]}
+                                                   for p in parts]})
+    write_float("ex3-alias-realisations", f"Four realisations of the heavy daytime and evening usage signal, from "
+                f"{len(parts)} Churn networks. Top: each part's subgraph, inputs left and the output logit right "
+                "(white: inputs; orange: hidden units; blue: positive and red: negative weights, line width "
+                "proportional to the weight's size). Bottom: the part's contribution to the logit against daytime "
+                f"minutes, at three levels of evening minutes (the {q[0]}th, {q[1]}th and {q[2]}th training "
+                "percentiles), other inputs at their training medians.")
+
+
 def main():
     plt = mpl()
     prune_networks(plt)
     rescue_deltas(plt)
     monk2_cases(plt)
+    alias_realisations(plt)
     print(f"wrote {ROOT}")
 
 

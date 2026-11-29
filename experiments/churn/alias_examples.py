@@ -136,10 +136,10 @@ def main():
         curves = []
         for ev in eve_levels:
             Xg = np.tile(med, (GRID, 1))
-            for i in day_i:
-                Xg[:, i] = z_of(i, day_grid)
+            for i in day_i:   # the z of the minutes column, for both aliased columns
+                Xg[:, i] = z_of(day_i[0], day_grid)
             for i in eve_i:
-                Xg[:, i] = z_of(i, ev)
+                Xg[:, i] = z_of(eve_i[0], ev)
             s, _, _ = gs.readout_contribution(g, cfg, Xg, sub.readout_connections, sub.input_output_connections)
             curves.append([float(v) for v in s])
         lr = leaf_rows[key]

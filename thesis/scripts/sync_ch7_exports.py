@@ -47,7 +47,8 @@ SOURCES = {
 FIGURES = ROOT / "thesis" / "ch7" / "figures"
 FIGURE_SOURCES = {
     # experiments/churn/make_ch7_exp3_figures.py (fig:ch7-ex3-prune-networks, -rescue-deltas, -monk2-cases)
-    **{f"experiments/churn/figures/{rel}": rel for n in ("ex3-prune-networks", "ex3-rescue-deltas", "ex3-monk2-cases")
+    **{f"experiments/churn/figures/{rel}": rel for n in ("ex3-prune-networks", "ex3-rescue-deltas", "ex3-monk2-cases",
+                                                                     "ex3-alias-realisations")
        for rel in (f"figures/ch7/{n}.pdf", f"figures/ch7/{n}.png", f"sections/figures/used/{n}.tex")},
 }
 
