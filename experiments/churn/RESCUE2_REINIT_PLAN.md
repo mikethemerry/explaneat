@@ -116,3 +116,54 @@ The evolved weights are the reference.
 - **CSVs:** `rescue_plus.csv`, `rescue2_selection.csv`, `rescue2.csv`, `reinit_feature.csv`,
   `reinit_network.csv`.
 - **Write-up:** in `EXTENSIONS_RESULTS.md` (Claude).
+
+## Amendment K (29 Nov 2026): Kaiming sham for D2 (Ch 7 Experiment 3)
+
+Requested by Mike (brief of 28/29 Nov 2026). Written and committed **before any Kaiming sham run**.
+In the thesis, the Kaiming sham replaces the N(0,1) sham as the main sham control. The existing
+N(0,1) sham results (`rescue2.csv`, conditions 6 and 8) stay as recorded, as a secondary
+comparison. The same rule is used for F2 (`GRAFT_F_G_PLAN.md`, amendment K).
+
+**Init** (`genome_surgery.kaiming_sham`):
+- **Weights:** same topology as the alias graft. Every grafted connection is redrawn from
+  Kaiming (He) normal using its target node's *sparse* fan-in, i.e. the number of enabled
+  incoming connection genes in the grafted genome:
+  - N(0, 2/fan_in) into grafted ReLU units;
+  - N(0, 1/fan_in) into the sigmoid output.
+- **Biases:** grafted hidden-unit biases are 0.
+- **Draw order:** the grafted connections in ascending key order, from
+  `numpy.random.default_rng(seed)`.
+
+**Dead units at draw:**
+- Grafted hidden units are visited in topological order (depth, then node id).
+- A unit that outputs 0 on every training row gets its incoming grafted weights redrawn, from
+  the same stream, up to 10 times.
+- Redraw counts and any units still dead are recorded.
+
+**Draws:** 10 per case, seeds 1000–1009. Each case reports its median over the draws.
+
+**Networks and parts:** the networks are the ones Experiment 2 reports: all genomes are byte-identical in `explaneat_dev` and `explaneat_v4` (`experiments/ch7_exp3/network_check.csv`). The parts come from an earlier explanation of each network (`explaneat_dev`), made before the v4 protocol used in Experiment 2. They are kept (Mike, 29 Nov 2026), so the Kaiming sham pairs exactly with the existing cases.
+
+**Conditions per case** (the 35 D2 cases whose grafts succeed):
+- **K8, KO + Kaiming sham + refit:** D2's readout refit (`run_rescue.refit_graft`, train rows).
+- **K6, KO + Kaiming sham + refit + ft:** masked fine-tune, E = 500, train rows, fine-tune seed =
+  recipient seed, as in D2.
+- **No dead-unit resets during fine-tuning,** for any arm. Dead grafted units are reported after
+  the refit and after the fine-tune.
+
+**Outcomes:**
+- Δ(4 − K8) and Δ(5 − K6), using the case medians.
+- Reported over the 35 cases and over the 19 recipient features (each feature's median over its
+  aliases), with sign tests.
+- Every other condition is read from the committed `rescue2.csv`.
+
+**Checks:**
+- The selection is rebuilt and checked against `rescue2_selection.csv`.
+- Each case's rebuilt alias + refit genome must reproduce `rescue2.csv`'s test AUC for condition
+  4 (to 1e-12), otherwise the run stops.
+
+**Refit check:** `refit_check.py --kaiming` reruns the Newton-vs-backprop refit check on the 350
+K8 refits and appends a generated section to `REFIT_CHECK.md`.
+
+**Other rules:** test read once per condition; no DB writes; outputs run twice and checked
+byte-identical. Files: `kaiming_sham_d2.csv` (`run_kaiming_sham.py --study d2`).

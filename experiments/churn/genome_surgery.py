@@ -1360,3 +1360,99 @@ def wrong_family_donor(leaves: Sequence[dict], recipient: dict, exclude_seeds,
     L, r = sorted(elig, key=lambda t: (-t[0]["train_restore_gain"], t[0]["seed"],
                                        t[0]["name"]))[0]
     return L, r, len(elig)
+
+
+# ====================================================================== Kaiming sham
+# (Ch 7 Experiment 3 amendment K, RESCUE2_REINIT_PLAN.md / GRAFT_F_G_PLAN.md)
+
+KAIMING_MAX_REDRAWS = 10
+
+
+def sparse_fan_in(genome, node) -> int:
+    """Number of enabled connection genes into ``node``."""
+    return sum(1 for (a, b), c in genome.connections.items() if c.enabled and b == node)
+
+
+def _depths(genome, inputs):
+    """Longest-path depth of every node over enabled connections (inputs 0)."""
+    preds: Dict[int, List[int]] = {}
+    for (a, b), c in genome.connections.items():
+        if c.enabled:
+            preds.setdefault(b, []).append(a)
+    memo: Dict[int, int] = {}
+
+    def d(n):
+        if n in inputs:
+            return 0
+        if n not in memo:
+            memo[n] = 1 + max((d(p) for p in preds.get(n, [])), default=-1)
+        return memo[n]
+    return {n: d(n) for n in genome.nodes}
+
+
+def kaiming_sham(grafted, config, graft_record: dict, X, seed: int,
+                 max_redraws: int = KAIMING_MAX_REDRAWS):
+    """Kaiming (He) normal re-draw of a graft's weights in a deep copy of ``grafted``.
+
+    Every connection the graft added (``graft_record['added_connections']``) gets
+    N(0, 2 / fan_in) when it ends at a grafted hidden (ReLU) node and N(0, 1 / fan_in) when it
+    ends at an output node, with fan_in the target's sparse fan-in (enabled incoming genes in the
+    grafted genome). Grafted hidden-node biases are 0; nothing else changes. Draw order: added
+    connections in ascending key order, from ``numpy.random.default_rng(seed)``.
+
+    Dead units at draw: grafted hidden units are visited in topological order (depth, then id);
+    a unit whose output is 0 on every row of ``X`` gets its incoming added connections redrawn
+    (ascending key order, same stream), up to ``max_redraws`` times. Returns (genome, info) with
+    the redraw count per unit and the units still dead after the cap.
+    """
+    g = copy.deepcopy(grafted)
+    rng = np.random.default_rng(seed)
+    inputs = set(config.genome_config.input_keys)
+    outputs = set(config.genome_config.output_keys)
+    hidden = sorted(int(v) for v in graft_record["id_map"].values())
+    added = sorted(tuple(k) for k in graft_record["added_connections"])
+    fan = {n: sparse_fan_in(g, n) for n in {b for _, b in added}}
+
+    def std(b):
+        if b in outputs:
+            return float(np.sqrt(1.0 / fan[b]))
+        if b in hidden:
+            return float(np.sqrt(2.0 / fan[b]))
+        raise ValueError(f"added connection into {b}, neither a grafted node nor an output")
+
+    def draw(keys):
+        for k in keys:
+            g.connections[k].weight = float(rng.normal(0.0, std(k[1])))
+
+    for n in hidden:
+        g.nodes[n].bias = 0.0
+    draw(added)
+    depth = _depths(g, inputs)
+    redraws = {n: 0 for n in hidden}
+    for n in sorted(hidden, key=lambda n: (depth[n], n)):
+        incoming = [k for k in added if k[1] == n]
+        while True:
+            B, labels = signal_basis(g, config, X)
+            col = labels.index(f"h:{n}") if f"h:{n}" in labels else None
+            if col is None or np.any(B[:, col] != 0.0) or redraws[n] >= max_redraws:
+                break
+            draw(incoming)
+            redraws[n] += 1
+    B, labels = signal_basis(g, config, X)
+    dead = [n for n in hidden if f"h:{n}" in labels and not np.any(B[:, labels.index(f"h:{n}")])]
+    info = {"seed": seed, "init": "kaiming_normal_sparse_fan_in", "max_redraws": max_redraws,
+            "redraws": {str(n): r for n, r in redraws.items()},
+            "n_redraws": int(sum(redraws.values())), "dead_after_draw": dead,
+            "fan_in": {str(n): f for n, f in sorted(fan.items())}}
+    return g, info
+
+
+def dead_grafted_units(genome, config, graft_record: dict, X) -> List[int]:
+    """Grafted hidden units whose output is 0 on every row of ``X``."""
+    B, labels = signal_basis(genome, config, X)
+    out = []
+    for n in sorted(int(v) for v in graft_record["id_map"].values()):
+        lab = f"h:{n}"
+        if lab in labels and not np.any(B[:, labels.index(lab)]):
+            out.append(n)
+    return out

@@ -43,7 +43,9 @@ FORWARD_TOL = 1e-9       # reduced form vs the network recomputed from the genom
 CONDITION = {"alias": 4, "sham": 8, "wrong": 9}
 FLAG_LL = 1e-4          # design choice: a train log-loss difference above this is listed as a disagreement
 OUT_CSV = HERE / "refit_check.csv"
+OUT_K_CSV = HERE / "refit_check_kaiming.csv"
 OUT_MD = HERE / "REFIT_CHECK.md"
+K_SEEDS = list(range(1000, 1010))  # amendment K (RESCUE2_REINIT_PLAN.md): Kaiming sham draws
 
 
 def design(gg, cfg, X, rec):
@@ -107,7 +109,94 @@ def summary(vals):
     return st.median(a), max(a)
 
 
+def compare(case, role, cond, gg, rec, cfg, newton, ninfo, Xtr, ytr, Xte, yte):
+    offset, F, theta0, readout, groups = design(gg, cfg, Xtr, rec)
+    theta_n = np.array([ninfo["output_bias_after"], *ninfo["readout_weights_after"],
+                        *ninfo["group_scales_after"]], dtype=np.float64)
+    theta_b, epochs, converged = backprop(offset, F, ytr, theta0)
+    bp = write_theta(gg, theta_b, readout, groups)
+    z_b = gs.output_preactivation_terms(bp, cfg, Xtr)["z"]
+    err = float(np.max(np.abs(z_b - (offset + F @ theta_b))))
+    if err > FORWARD_TOL:
+        raise SystemExit(f"{case} {role}: genome forward differs from offset + F theta ({err:.3g})")
+    z_n = gs.output_preactivation_terms(newton, cfg, Xtr)["z"]
+    err_n = float(np.max(np.abs(z_n - (offset + F @ theta_n))))
+    if err_n > FORWARD_TOL:
+        raise SystemExit(f"{case} {role}: Newton genome differs from its theta ({err_n:.3g})")
+    ll_n, ll_b = logloss(z_n, ytr), logloss(z_b, ytr)
+    auc_n = float(roc_auc_score(yte, gs.output_preactivation_terms(newton, cfg, Xte)["z"]))
+    auc_b = float(roc_auc_score(yte, gs.output_preactivation_terms(bp, cfg, Xte)["z"]))
+    return dict(case=case, role=role, condition=cond, n_params=len(theta0),
+                newton_iter=ninfo["n_iter"], newton_converged=ninfo["converged"],
+                bp_epochs=epochs, bp_converged=converged,
+                train_logloss_newton=ll_n, train_logloss_bp=ll_b, d_train_logloss=ll_b - ll_n,
+                max_abs_d_readout=float(np.max(np.abs(theta_b[1:] - theta_n[1:]))) if len(theta0) > 1 else 0.0,
+                d_output_bias=float(theta_b[0] - theta_n[0]),
+                test_auc_newton=auc_n, test_auc_bp=auc_b, d_test_auc=auc_b - auc_n)
+
+
+def write_rows(path, rows):
+    with open(path, "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=list(rows[0]), lineterminator="\n")
+        w.writeheader()
+        for r in rows:
+            w.writerow({k: (repr(v) if isinstance(v, float) else v) for k, v in r.items()})
+
+
+def read_rows(path):
+    ints = {"n_params", "newton_iter", "bp_epochs", "condition", "draw_seed"}
+    out = []
+    with open(path) as f:
+        for r in csv.DictReader(f):
+            row = {}
+            for k, v in r.items():
+                if v in ("True", "False"):
+                    row[k] = v == "True"
+                elif k in ints and v.lstrip("-").isdigit():
+                    row[k] = int(v)
+                else:
+                    try:
+                        row[k] = float(v)
+                    except ValueError:
+                        row[k] = v
+            out.append(row)
+    return out
+
+
+def main_kaiming():
+    """Amendment K: the same check on the 350 Kaiming sham refits (35 cases x 10 draws)."""
+    import run_rescue as rr
+    torch.set_num_threads(1)
+    from explaneat.db.base import db
+    db.init_db()
+    data = ec.load_data()
+    Xtr, ytr, Xte, yte = data["X_train"], data["y_train"], data["X_test"], data["y_test"]
+    leaves = r2.load_pool(ec.read_runs(), data)
+    _, pair_rows, _, prepared = r2.select(leaves, data)
+    r2.check_against_committed(pair_rows, r2.committed_selection_rows())
+    cases = [r["case"] for r in pair_rows if r["include"] and all(x in prepared[r["case"]]["grafts"]
+                                                                 for x in CONDITION)]
+    assert len(cases) == 35, len(cases)
+    rows = []
+    for case in cases:
+        P = prepared[case]
+        cfg = P["R"]["config"]
+        gr = P["grafts"]["alias"]
+        for seed in K_SEEDS:
+            sh, _ = gs.kaiming_sham(gr["graft"], cfg, gr["rec"], Xtr, seed)
+            newton, ninfo = rr.refit_graft(sh, gr["rec"], cfg, Xtr, ytr)
+            row = compare(case, "kaiming sham", "K8", sh, gr["rec"], cfg, newton, ninfo,
+                          Xtr, ytr, Xte, yte)
+            rows.append(dict(row, draw_seed=seed))
+        print(f"{case}: kaiming dLL max {max(abs(r['d_train_logloss']) for r in rows[-10:]):.2e}", flush=True)
+    write_rows(OUT_K_CSV, rows)
+    write_md(read_rows(OUT_CSV), rows)
+    print(f"wrote {OUT_K_CSV.name} and {OUT_MD.name}")
+
+
 def main():
+    if "--kaiming" in sys.argv[1:]:
+        return main_kaiming()
     torch.set_num_threads(1)
     from explaneat.db.base import db
     db.init_db()
@@ -164,7 +253,7 @@ def main():
     print(f"wrote {OUT_CSV.name} and {OUT_MD.name}")
 
 
-def write_md(rows):
+def write_md(rows, kaiming_rows=None):
     def line(label, sel):
         out = [label, str(len(sel))]
         for k in ("d_train_logloss", "max_abs_d_readout", "d_output_bias", "d_test_auc"):
@@ -210,6 +299,31 @@ def write_md(rows):
           "Regenerate:", "", "```bash",
           "PGOPTIONS='-c default_transaction_read_only=on' DATABASE_URL=postgresql://localhost/explaneat_dev \\",
           "  uv run python experiments/churn/refit_check.py", "```", ""]
+    if kaiming_rows is None and OUT_K_CSV.exists():
+        kaiming_rows = read_rows(OUT_K_CSV)
+    if kaiming_rows:
+        K = kaiming_rows
+        flagged = [r for r in K if abs(r["d_train_logloss"]) > FLAG_LL or not r["bp_converged"]]
+        L += ["## Kaiming sham refits (amendment K)", "",
+              "The same check on the readout refit of the Kaiming sham (condition K8, `RESCUE2_REINIT_PLAN.md` "
+              "amendment K): 35 cases x 10 draws (seeds 1000-1009); per-refit rows in `refit_check_kaiming.csv`.", "",
+              "| Condition | Refits | Train log-loss | Readout weights (max abs) | Output bias | Test AUC | "
+              "Backprop met tolerance | Epochs, median (range) |",
+              "|---|---|---|---|---|---|---|---|", line("K8 (Kaiming sham)", K), "",
+              f"**Refits where the two disagree on the fit** (|train log-loss difference| > {FLAG_LL:g}, or backprop "
+              "reached the epoch cap):", "",
+              "| Case | Draw | Train log-loss diff | Readout weights (max abs) | Output bias | Test AUC diff | Epochs |",
+              "|---|---|---|---|---|---|---|"]
+        L += [f"| {r['case']} | {r['draw_seed']} | {r['d_train_logloss']:+.2e} | {r['max_abs_d_readout']:.3g} | "
+              f"{r['d_output_bias']:+.3g} | {r['d_test_auc']:+.5f} | {r['bp_epochs']}{'' if r['bp_converged'] else ' (cap)'} |"
+              for r in flagged] or ["| none | | | | | | |"]
+        ks = (sum(r["d_train_logloss"] > 0 for r in K), sum(r["d_train_logloss"] < 0 for r in K),
+              sum(r["d_test_auc"] > 0 for r in K), sum(r["d_test_auc"] < 0 for r in K))
+        L += ["", f"Sign of the differences over the {len(K)} Kaiming refits (backprop higher / lower than Newton): "
+              f"train log-loss {ks[0]}/{ks[1]}, test AUC {ks[2]}/{ks[3]}.", "",
+              "Regenerate:", "", "```bash",
+              "PGOPTIONS='-c default_transaction_read_only=on' DATABASE_URL=postgresql://localhost/explaneat_dev \\",
+              "  uv run python experiments/churn/refit_check.py --kaiming", "```", ""]
     OUT_MD.write_text("\n".join(L))
 
 

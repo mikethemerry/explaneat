@@ -246,3 +246,44 @@ outputs `evolve_graft_s<seed>.csv`). Details fixed now:
 - outcome reference: the original run's best stored fitness in generation 50;
 - the final genome is the best (by train fitness) of the generation-50 population; its test
   AUC is read once.
+
+## Amendment K (29 Nov 2026): Kaiming sham for F2 (Ch 7 Experiment 3)
+
+Requested by Mike (brief of 28/29 Nov 2026). Written and committed **before any Kaiming sham run**.
+
+**What it replaces:** in the thesis, the Kaiming sham replaces F2's N(0,1) sham as the main sham
+control. The existing F2 rows (`monk2graft_es.csv`, `monk2graft_e500.csv`) stay as recorded, as a
+secondary comparison.
+
+**Init:** as D2's amendment K (`RESCUE2_REINIT_PLAN.md`; `genome_surgery.kaiming_sham`):
+- Kaiming normal on the sparse fan-in: N(0, 2/fan_in) into grafted ReLU units, N(0, 1/fan_in)
+  into the sigmoid output;
+- grafted biases 0;
+- a unit dead at draw has its incoming weights redrawn, up to 10 times, with the redraws
+  recorded;
+- 10 draws per case, seeds 1000–1009, each case reporting its median over the draws;
+- no dead-unit resets during fine-tuning; dead grafted units reported after the refit and after
+  the fine-tune.
+
+
+**Networks and parts:** the networks are the ones Experiment 2 reports: all genomes are byte-identical in `explaneat_dev` and `explaneat_v4` (`experiments/ch7_exp3/network_check.csv`). The parts come from an earlier explanation of each network (`explaneat_dev`), made before the v4 protocol used in Experiment 2. They are kept (Mike, 29 Nov 2026), so the Kaiming sham pairs exactly with the existing cases.
+
+**Conditions per case** (the 14 F2 cases, in each regime):
+- **Kaiming sham + refit (new):** F2 had no refit-only sham. Refit on the regime's refit rows: the
+  fit rows for early stopping, all train rows for E = 500.
+- **Kaiming sham + refit + ft:** F2's fine-tune in that regime (`graft_fg.finetune`, fine-tune
+  seed = recipient seed).
+
+**Outcomes:**
+- Graft + refit − Kaiming sham + refit, and graft + refit + ft − Kaiming sham + refit + ft.
+- Per case (case medians) and per recipient (the median over its cases), with the median, the
+  sign count with ties, and a sign test.
+- Graft rows are read from the committed F2 CSVs.
+
+**Checks:**
+- The selection is rebuilt and checked against `monk2graft_selection.csv`.
+- Each case's rebuilt graft + refit must reproduce the committed graft + refit test AUC (to
+  1e-12), otherwise the run stops.
+
+**Other rules:** no DB writes; outputs run twice and checked byte-identical. File:
+`kaiming_sham_f2.csv` (`run_kaiming_sham.py --study f2`).
