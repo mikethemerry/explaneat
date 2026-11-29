@@ -181,7 +181,7 @@ EXP = {
                      "random (Kaiming) weights stays at the unedited level; fine-tuning then puts all seven at test AUC ≥ 0.996."),
             "tables": [
                 {
-                    "caption": "Median test AUC across the 14 cases (7 recipients × 2 donor gates)",
+                    "caption": "Median test AUC across the 14 cases (7 recipients × 2 donor gates); the thesis reports early stopping only, the E = 500 column is not in the thesis (scope decision 29 Nov 2026)",
                     "source": _K + " (from monk2graft_es.csv, monk2graft_e500.csv, kaiming_sham_f2.csv); thesis table ch7-ex3-monk2.tex",
                     "headers": ["", "Early stopping", "E = 500"],
                     "rows": [
@@ -194,7 +194,7 @@ EXP = {
                     "note": "Test set 87 rows; early-stopping validation set 69 rows. ft-only (relearning) is not in the thesis (scope decision 29 Nov 2026): median 0.710 (ES), 0.709 (E500) (source: experiments/churn/GRAFT_F_G_RESULTS.md §F2).",
                 },
                 {
-                    "caption": "Graft − Kaiming sham (median, positive/negative, ties)",
+                    "caption": "Graft − Kaiming sham (median, positive/negative, ties); the thesis reports early stopping only, the E = 500 column is not in the thesis (scope decision 29 Nov 2026)",
                     "source": _K,
                     "headers": ["Δ", "Early stopping", "E = 500"],
                     "rows": [[name] + [_d("f2", q, sc, g, p=False, ties=True) for g in ("es", "e500")] for name, q, sc in (

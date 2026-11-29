@@ -5,7 +5,7 @@ thesis/ch7/exports/):
 - ch7-ex3-prune.tex   explanation-guided pruning on churn (repair.csv, fixed E = 500);
 - ch7-ex3-rescue.tex  knockout and rescue on churn (rescue2.csv, rescue2_selection.csv,
                       kaiming_sham_cases.csv, kaiming_sham_summary.csv; fixed E = 500);
-- ch7-ex3-monk2.tex   grafting the missing rule into MONK-2 (kaiming_sham_cases.csv,
+- ch7-ex3-monk2.tex   grafting the missing rule into MONK-2, early stopping (kaiming_sham_cases.csv,
                       kaiming_sham_summary.csv, monk2_val_split.json, experiments/10seed/runs.csv).
 
 The four knockout-and-rescue medians the brief fixes (base, knockout, alias + refit, wrong +
@@ -171,14 +171,11 @@ def rescue():
 # ====================================================================== MONK-2
 
 def monk2():
-    cases = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "f2"]
-    summ = {(r["regime"], r["quantity"], r["scope"]): r for r in read(HERE / "kaiming_sham_summary.csv")
-            if r["study"] == "f2"}
-    regs = ["es", "e500"]
-    n = {g: len([c for c in cases if c["regime"] == g]) for g in regs}
-    if len(set(n.values())) != 1:
-        raise SystemExit(f"F2 case counts differ between regimes: {n}")
-    n_cases = n["es"]
+    """Early stopping only (Mike, 29 Nov 2026: the 500-epoch rows add little for grafting)."""
+    cases = [r for r in read(HERE / "kaiming_sham_cases.csv") if r["study"] == "f2" and r["regime"] == "es"]
+    summ = {(r["quantity"], r["scope"]): r for r in read(HERE / "kaiming_sham_summary.csv")
+            if r["study"] == "f2" and r["regime"] == "es"}
+    n_cases = len(cases)
     n_rec = len({c["recipient_seed"] for c in cases})
     n_val = json.loads((HERE / "monk2_val_split.json").read_text())["n_val"]
     n_test = {int(r["n_test"]) for r in read(REPO / "experiments/10seed/runs.csv") if r["dataset"] == "monk2"}
@@ -187,39 +184,35 @@ def monk2():
     n_test = n_test.pop()
     sc = f"median over {n_cases} cases"
 
-    def two(vals):
-        return [rf"\multicolumn{{2}}{{c}}{{{v}}}" for v in vals]
+    def one(v):
+        return rf"\multicolumn{{2}}{{c}}{{{v}}}"
 
     def med_row(name, q):
-        return [name, *two([auc(summ[(g, q, sc)]["median"]) for g in regs])]
+        return [name, one(auc(summ[(q, sc)]["median"]))]
 
     def at1_row(q):
-        return [r"\quad cases at 1.000",
-                *two([f"{int(float(summ[(g, q, sc)]['count_at_1']))}/{n_cases}" for g in regs])]
-    head = r" & \multicolumn{2}{c}{\textit{Early stopping}} & \multicolumn{2}{c}{\textit{500 epochs}} \\"
-    rows = [r"\multicolumn{5}{@{}l}{\textit{A. Median test AUC over " + f"{n_cases} cases" + r"}} \\", head,
+        return [r"\quad cases at 1.000", one(f"{int(float(summ[(q, sc)]['count_at_1']))}/{n_cases}")]
+    rows = [r"\multicolumn{3}{@{}l}{\textit{A. Median test AUC over " + f"{n_cases} cases" + r"}} \\",
             med_row("Unedited network", "base"),
             med_row("Graft + refit", "graft_refit"),
             med_row("Random weights (Kaiming) + refit", "ksham_refit"),
             med_row("Graft + refit + fine-tune", "graft_refit_ft"), at1_row("graft_refit_ft"),
             med_row("Random weights (Kaiming) + refit + fine-tune", "ksham_refit_ft"), at1_row("ksham_refit_ft"),
             r"\midrule",
-            r"\multicolumn{5}{@{}l}{\textit{B. Paired $\Delta$ test AUC, graft $-$ random weights}} \\", head,
-            r" & Median $\Delta$ & +/$-$ & Median $\Delta$ & +/$-$ \\"]
+            r"\multicolumn{3}{@{}l}{\textit{B. Paired $\Delta$ test AUC, graft $-$ random weights}} \\",
+            r" & Median $\Delta$ & +/$-$ \\"]
     rec_scope = f"over {n_rec} recipients"
     for name, q, scope in (("Refit, over cases", "graft_refit - ksham_refit", "over cases"),
                            ("Refit + fine-tune, over cases", "graft_refit_ft - ksham_refit_ft", "over cases"),
                            ("Refit, per recipient", "graft_refit - ksham_refit", rec_scope),
                            ("Refit + fine-tune, per recipient", "graft_refit_ft - ksham_refit_ft", rec_scope)):
-        row = [name]
-        for g in regs:
-            r = summ[(g, q, scope)]
-            row += [dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])]
-        rows.append(row)
+        r = summ[(q, scope)]
+        rows.append([name, dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])])
     n_donors = len({c["case"].split("-", 1)[1] for c in cases})
-    return table("cccc", None, rows,
+    return table("cc", None, rows,
                  f"Grafting the missing rule into MONK-2: {n_cases} cases ({n_rec} recipients $\\times$ "
-                 f"{n_donors} donor gates), {n_test} test rows, {n_val} validation rows.",
+                 f"{n_donors} donor gates), {n_test} test rows; fine-tuning with early stopping on {n_val} "
+                 "validation rows.",
                  "tab:ch7-ex3-monk2", key("cases or recipients (each recipient's median over its cases)"))
 
 
