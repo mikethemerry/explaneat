@@ -84,15 +84,13 @@ def paired_rows(table):
 
 
 def pcell(r):
-    n_better = int(r["n_positive"])
-    ties = int(r["n_zero"])
-    tail = f"{n_better}/{int(r['n'])}" + (f" ({ties} tied)" if ties else "")
-    return rf"\makecell{{${float(r['median']):+.3f}{stars(r['p_holm'])}$\\{tail}}}"
+    return f"${float(r['median']):+.3f}{stars(r['p_holm'])}$"
 
 
-def grid_table(table, arms, upper, lower, caption, label, unit, halves):
-    """x-vs-y grid: cell (i, j) holds the comparison of arms i and j, first-listed minus second-listed;
-    the upper half (i < j) from stage ``upper``, the lower half (i > j) from stage ``lower``."""
+def grid_table(table, arms, upper, lower, title, label, halves):
+    """x-vs-y grid: cell (i, j) holds the median paired difference of arms i and j, first-listed minus
+    second-listed; the upper half (i < j) from stage ``upper``, the lower half (i > j) from stage ``lower``
+    (None: upper half only, row minus column)."""
     rows = paired_rows(table)
     fam = {int(r["family_size"]) for r in rows}
     if len(fam) != 1:
@@ -118,18 +116,11 @@ def grid_table(table, arms, upper, lower, caption, label, unit, halves):
     used = {k for k in look if (k[0] == upper or k[0] == lower)}
     if len(used) != len(rows):
         raise SystemExit(f"{table}: {len(rows) - len(used)} comparisons not shown in the grid")
-    key_txt = [r"  \par\smallskip\footnotesize\raggedright",
-               r"  Each cell compares two arms on the same " + unit + r": the median paired difference in test AUC, "
-               + (r"row minus column, and below it the number where the row arm is higher, "
-                  if lower is None else
-                  r"first-listed arm minus second-listed (row minus column above the diagonal, column minus row "
-                  r"below), and below it the number where the first-listed arm is higher, ")
-               + r"out of all (ties in brackets). "
-               + (halves + " " if halves else "") + r"Significance: two-sided exact sign test on the higher/lower counts, ties excluded, "
-               r"Holm--Bonferroni adjusted across the " + f"{fam.pop()}" + r" comparisons in this table; "
-               r"$^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$."]
-    return table_fn("c" * len(col_arms), [""] + [rf"\textit{{{a}}}" for a in col_arms], body, caption, label,
-                    key_txt)
+    what = ("row minus column" if lower is None else "first-listed arm minus second-listed")
+    caption = (f"{title} Each cell is the median difference in test AUC, {what}" + (f"; {halves}" if halves else "")
+               + r". $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$ (two-sided sign test, Holm-adjusted within "
+               r"the table).")
+    return table_fn("c" * len(col_arms), [""] + [rf"\textit{{{a}}}" for a in col_arms], body, caption, label)
 
 
 # ====================================================================== pruning
@@ -161,7 +152,7 @@ def prune_paired():
     return grid_table("prune", ["Prune all + ft", "Prune flagged + ft", "Prune all, no ft", "Fine-tune only",
                                 "Unedited"], "", None,
                       "Explanation-guided pruning of the ten Churn networks: paired comparisons.",
-                      "tab:ch7-ex3-prune-paired", "networks", "")
+                      "tab:ch7-ex3-prune-paired", "")
 
 
 # ====================================================================== knockout and rescue
@@ -212,9 +203,7 @@ def rescue_paired():
     return grid_table("rescue", ["Alias", "Random weights", "Wrong family", "Knockout"], "refit",
                       "refit + fine-tune",
                       f"Knockout and rescue on Churn: paired comparisons over {n} cases.",
-                      "tab:ch7-ex3-rescue-paired", "cases",
-                      "Above the diagonal: after the refit; below: after refit + fine-tune (knockout + fine-tune "
-                      "is not an arm).")
+                      "tab:ch7-ex3-rescue-paired", "above the diagonal after the refit, below after refit + fine-tune")
 
 
 # ====================================================================== MONK-2
@@ -254,9 +243,7 @@ def monk2_paired():
     cases, n_cases, *_ = monk2_meta()
     return grid_table("monk2", ["Graft", "Random weights", "Unedited"], "refit", "refit + fine-tune",
                       f"Grafting the missing rule into MONK-2: paired comparisons over {n_cases} cases.",
-                      "tab:ch7-ex3-monk2-paired", "cases",
-                      "Above the diagonal: after the refit; below: after refit + fine-tune (the unedited network "
-                      "is the same in both).")
+                      "tab:ch7-ex3-monk2-paired", "above the diagonal after the refit, below after refit + fine-tune")
 
 
 def main():
