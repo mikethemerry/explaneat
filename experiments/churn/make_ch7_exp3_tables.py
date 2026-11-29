@@ -200,7 +200,7 @@ def rescue():
 
 def rescue_paired():
     n = len(rescue_cases())
-    return grid_table("rescue", ["Alias", "Random weights", "Wrong family", "Knockout"], "refit",
+    return grid_table("rescue", ["Alias", "Random weights", "Wrong family", "Knockout", "Unedited"], "refit",
                       "refit + fine-tune",
                       f"Knockout and rescue on Churn: paired comparisons over {n} cases.",
                       "tab:ch7-ex3-rescue-paired", "above the diagonal after the refit, below after refit + fine-tune")

@@ -10,7 +10,7 @@ together by Holm-Bonferroni.
   flagged states + ft, prune all state edges (no ft), ft only, unedited.
 - rescue: the 35 knockout-and-rescue cases with early stopping (kaiming_sham_cases.csv, regime es,
   from rescue2_es.csv and kaiming_sham_d2_es.csv). Refit: alias, Kaiming sham, wrong family,
-  knockout; refit + ft: alias, Kaiming sham, wrong family.
+  knockout, unedited; refit + ft: alias, Kaiming sham, wrong family, unedited.
 - monk2: the 14 MONK-2 cases with early stopping (kaiming_sham_cases.csv, study f2, regime es).
   Refit: graft, Kaiming sham, unedited; refit + ft: graft, Kaiming sham, unedited.
 
@@ -89,9 +89,9 @@ def main():
     out = prune()
     resc, n = cases("d2", "es", [
         ("refit", [("Alias", "alias_refit"), ("Random weights", "ksham_refit"),
-                   ("Wrong family", "wrong_refit"), ("Knockout", "ko")]),
+                   ("Wrong family", "wrong_refit"), ("Knockout", "ko"), ("Unedited", "base")]),
         ("refit + fine-tune", [("Alias", "alias_refit_ft"), ("Random weights", "ksham_refit_ft"),
-                               ("Wrong family", "wrong_refit_ft")])], "rescue")
+                               ("Wrong family", "wrong_refit_ft"), ("Unedited", "base")])], "rescue")
     if n != 35:
         raise SystemExit(f"{n} early-stopping knockout-and-rescue cases, expected 35")
     monk, n2 = cases("f2", "es", [
