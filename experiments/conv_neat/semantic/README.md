@@ -32,3 +32,30 @@ Both stages were run twice and their outputs are byte-identical.
 
 Note for the grids: S3 (map 320) is zero on 96 % of discovery images, so its weakest-8 columns are ties
 (shown in row order).
+
+## The readout: digit signatures
+
+The ten score maps are identity-activated sums of convolutions, averaged over the image and passed through a
+10x10 linear head, so each digit's score is an exact sum of one term per map that feeds the scores (16 maps:
+the image and 15 hidden maps, owned by 10 leaves). `readout.py` reads those terms off the network (no
+fitting) and writes, per digit, the evidence each feeding map and each structure gives for that digit on
+the digit's own discovery images, relative to the average image (terms centred across digits, since softmax
+ignores a shared shift). Each structure's evidence is split into **presence** (from its maps that fire more
+than usual on that digit) and **absence** (from those that fire less).
+
+It also checks the simpler claim that the scores are linear in *how much each map fires* (the plain spatial
+mean): the weights from kernel sums x head, and a logistic regression on the 16 pooled maps.
+
+```bash
+uv run python experiments/conv_neat/semantic/readout.py compute   # ~5 s
+uv run python experiments/conv_neat/semantic/readout.py figures
+```
+
+| File | What |
+|---|---|
+| `readout/readout.json` | the checks (exact split error; R², argmax agreement and accuracy of the kernel-sum approximation; 5-fold LR accuracy on the pooled maps; the network's accuracy), weights, signatures |
+| `readout/signatures_structures*.csv`, `signatures_maps.csv` | digit x structure (total, presence, absence) and digit x feeding map evidence, logit units |
+| `readout/weights_per_sd_maps.csv` | centred weight per SD of each feeding map's mean (the approximation) |
+| `readout/signature_cards.png`, `signatures_structures.png`, `signatures_maps.png` | the figures |
+
+Both stages were run twice and their outputs are byte-identical.
