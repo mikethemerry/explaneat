@@ -38,17 +38,28 @@ def auc(v):
     return f"{float(v):.3f}"
 
 
-def delta(v, nd=3):
-    v = float(v)
-    s = f"{v:+.{nd}f}"
-    return s.replace("-", "$-$") if s.startswith("-") else s
-
-
-def pval(p):
+def stars(p):
     p = float(p)
-    if p < 0.001:
-        return "$p<0.001$"
-    return f"$p={p:.2f}$" if p >= 0.01 else f"$p={p:.3f}$"
+    return "^{***}" if p < 0.001 else "^{**}" if p < 0.01 else "^{*}" if p < 0.05 else ""
+
+
+def dstar(median, p, nd=3):
+    """Median delta with significance stars (two-sided exact sign test)."""
+    v = f"{float(median):+.{nd}f}"
+    return f"${v}{stars(p)}$"
+
+
+def pm(npos, nneg, nzero=0):
+    out = f"{int(float(npos))}/{int(float(nneg))}"
+    return out + (f" ({int(float(nzero))})" if int(float(nzero)) else "")
+
+
+def key(units):
+    return [r"  \par\smallskip\footnotesize\raggedright",
+            r"  $\Delta$: paired difference in test AUC; median $\Delta$ is the median of the paired differences, "
+            r"not the difference of the medians above. +/$-$: " + units + r" with $\Delta>0$ / $\Delta<0$ "
+            r"(ties in brackets). Significance: two-sided exact sign test on +/$-$, ties excluded; "
+            r"$^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$."]
 
 
 def conn(v):
@@ -74,6 +85,7 @@ def table(spec, header, rows, caption, label, extra=None):
 # ====================================================================== pruning
 
 def prune():
+    from graft_fg import sign_test  # the same two-sided exact sign test as the graft summaries
     rows = read(HERE / "repair.csv")
     prim = [r for r in rows if r["epochs_role"] in ("primary", "")]
     order = [("base", "Unedited network"), ("ftonly", "Fine-tune only"),
@@ -90,16 +102,17 @@ def prune():
         a = st.median(float(r["test_auc"]) for r in rr)
         c = st.median(float(r["phenotype_connections_enabled"]) for r in rr)
         if cond in ("base", "ftonly"):
-            d, npos = "--", "--"
+            d, rng, s_ = "--", "--", "--"
         else:
+            t = sign_test([float(r["delta_test_auc_vs_ftonly"]) for r in rr])
             ds = [float(r["delta_test_auc_vs_ftonly"]) for r in rr]
-            d = f"{delta(st.median(ds), 4)} [{delta(min(ds), 4)}, {delta(max(ds), 4)}]"
-            npos = f"{sum(x > 0 for x in ds)}/{len(ds)}"
-        out.append([name, auc(a), d, npos, conn(c)])
-    return table("cccc", ["", "Test AUC", r"\makecell{$\Delta$ vs fine-tune only\\median [min, max]}",
-                          r"\makecell{Networks\\with $\Delta>0$}", "Connections"], out,
-                 "Explanation-guided pruning of the ten Churn networks (medians over networks; "
-                 "fine-tuning 500 epochs).", "tab:ch7-ex3-prune")
+            d = dstar(t["median"], t["sign_test_p"], 4)
+            rng = f"[{min(ds):+.4f}, {max(ds):+.4f}]".replace("-", "$-$")
+            s_ = pm(t["n_positive"], t["n_negative"], t["n_zero"])
+        out.append([name, auc(a), d, rng, s_, conn(c)])
+    return table("ccccc", ["", "Test AUC", r"Median $\Delta$", "[min, max]", r"+/$-$", "Connections"], out,
+                 "Explanation-guided pruning of the ten Churn networks: medians over networks, $\\Delta$ against "
+                 "fine-tuning only, fine-tuning 500 epochs.", "tab:ch7-ex3-prune", key("networks"))
 
 
 # ====================================================================== knockout and rescue
@@ -123,11 +136,14 @@ def rescue():
           and r["case"] in {c["case"] for c in cases}]
     rf4 = st.median(float(r["rescue_fraction_4"]) for r in rf)
     rf5 = st.median(float(r["rescue_fraction_5"]) for r in rf)
-    a = [["Unedited network", auc(med["base"]), "--"],
-         ["Knockout", auc(med["ko"]), "--"],
-         ["Knockout + alias", auc(med["alias_refit"]), auc(med["alias_refit_ft"])],
-         ["Knockout + random weights (Kaiming)", auc(med["ksham_refit"]), auc(med["ksham_refit_ft"])],
-         ["Knockout + wrong-family feature", auc(med["wrong_refit"]), auc(med["wrong_refit_ft"])]]
+
+    def two(x, y):
+        return [rf"\multicolumn{{2}}{{c}}{{{x}}}", rf"\multicolumn{{2}}{{c}}{{{y}}}"]
+    a = [["Unedited network", *two(auc(med["base"]), "--")],
+         ["Knockout", *two(auc(med["ko"]), "--")],
+         ["Knockout + alias", *two(auc(med["alias_refit"]), auc(med["alias_refit_ft"]))],
+         ["Knockout + random weights (Kaiming)", *two(auc(med["ksham_refit"]), auc(med["ksham_refit_ft"]))],
+         ["Knockout + wrong-family feature", *two(auc(med["wrong_refit"]), auc(med["wrong_refit_ft"]))]]
     feat_scope = f"over {n_feat} recipient features"
     deltas = [("Alias $-$ random weights, refit", "alias_refit - ksham_refit"),
               ("Alias $-$ wrong family, refit", "alias_refit - wrong_refit"),
@@ -135,21 +151,21 @@ def rescue():
               ("Alias $-$ random weights, refit + fine-tune", "alias_refit_ft - ksham_refit_ft"),
               ("Alias $-$ wrong family, refit + fine-tune", "alias_refit_ft - wrong_refit_ft")]
 
-    def cell(r):
-        return (f"{delta(r['median'])}, {int(float(r['n_positive']))}/{int(float(r['n_negative']))}, "
-                f"{pval(r['sign_test_p'])}")
-    b = [[name, cell(summ[(q, 'over cases')]), cell(summ[(q, feat_scope)])] for name, q in deltas]
-    rows = ([r"\multicolumn{3}{@{}l}{\textit{A. Median test AUC over " + f"{n} cases" + r"}} \\"]
-            + [r"\textit{Condition} & \textit{Readout refit} & \textit{Refit + fine-tune} \\"] + a
-            + [r"\midrule", r"\multicolumn{3}{@{}l}{\textit{B. Paired $\Delta$ test AUC: median, "
-               r"positive/negative, sign test}} \\",
-               r" & \textit{Over " + f"{n} cases" + r"} & \textit{Over " + f"{n_feat}" +
-               r" recipient features} \\"] + b
-            + [r"\midrule", f"Median rescue fraction & {rf4:.2f} & {rf5:.2f} \\\\"])
-    return table("cc", None, rows,
+    def cells(r):
+        return [dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])]
+    b = [[name, *cells(summ[(q, "over cases")]), *cells(summ[(q, feat_scope)])] for name, q in deltas]
+    rows = ([r"\multicolumn{5}{@{}l}{\textit{A. Median test AUC over " + f"{n} cases" + r"}} \\",
+             r" & \multicolumn{2}{c}{\textit{Readout refit}} & \multicolumn{2}{c}{\textit{Refit + fine-tune}} \\"]
+            + a
+            + [r"\midrule", r"\multicolumn{5}{@{}l}{\textit{B. Paired $\Delta$ test AUC}} \\",
+               r" & \multicolumn{2}{c}{\textit{Over " + f"{n} cases" + r"}} & \multicolumn{2}{c}{\textit{Over "
+               + f"{n_feat}" + r" recipient features}} \\",
+               r" & Median $\Delta$ & +/$-$ & Median $\Delta$ & +/$-$ \\"] + b
+            + [r"\midrule", " & ".join(["Median rescue fraction", *two(f"{rf4:.2f}", f"{rf5:.2f}")]) + r" \\"])
+    return table("cccc", None, rows,
                  f"Knockout and rescue on Churn: {n_pairs} alias pairs from {n_feat} recipient features, "
                  f"{n} grafted (one node-id collision). Fine-tuning 500 epochs.",
-                 "tab:ch7-ex3-rescue")
+                 "tab:ch7-ex3-rescue", key("cases or recipient features (each feature's median over its aliases)"))
 
 
 # ====================================================================== MONK-2
@@ -169,36 +185,42 @@ def monk2():
     if len(n_test) != 1:
         raise SystemExit(f"MONK-2 test sizes differ: {n_test}")
     n_test = n_test.pop()
+    sc = f"median over {n_cases} cases"
 
-    def m(g, q, at1=False):
-        r = summ[(g, q, f"median over {n_cases} cases")]
-        s = auc(r["median"])
-        return s + (f" ({int(float(r['count_at_1']))}/{n_cases} at 1.000)" if at1 else "")
-    rows = [["Unedited network"] + [m(g, "base") for g in regs],
-            ["Graft + refit"] + [m(g, "graft_refit") for g in regs],
-            ["Random weights (Kaiming) + refit"] + [m(g, "ksham_refit") for g in regs],
-            ["Graft + refit + fine-tune"] + [m(g, "graft_refit_ft", True) for g in regs],
-            ["Random weights (Kaiming) + refit + fine-tune"] + [m(g, "ksham_refit_ft", True) for g in regs]]
+    def two(vals):
+        return [rf"\multicolumn{{2}}{{c}}{{{v}}}" for v in vals]
 
-    def dcell(g, q, scope):
-        r = summ[(g, q, scope)]
-        ties = int(float(r["n_zero"]))
-        return (f"{delta(r['median'])}, {int(float(r['n_positive']))}/{int(float(r['n_negative']))}"
-                + (f", {ties} tied" if ties else ""))
+    def med_row(name, q):
+        return [name, *two([auc(summ[(g, q, sc)]["median"]) for g in regs])]
+
+    def at1_row(q):
+        return [r"\quad cases at 1.000",
+                *two([f"{int(float(summ[(g, q, sc)]['count_at_1']))}/{n_cases}" for g in regs])]
+    head = r" & \multicolumn{2}{c}{\textit{Early stopping}} & \multicolumn{2}{c}{\textit{500 epochs}} \\"
+    rows = [r"\multicolumn{5}{@{}l}{\textit{A. Median test AUC over " + f"{n_cases} cases" + r"}} \\", head,
+            med_row("Unedited network", "base"),
+            med_row("Graft + refit", "graft_refit"),
+            med_row("Random weights (Kaiming) + refit", "ksham_refit"),
+            med_row("Graft + refit + fine-tune", "graft_refit_ft"), at1_row("graft_refit_ft"),
+            med_row("Random weights (Kaiming) + refit + fine-tune", "ksham_refit_ft"), at1_row("ksham_refit_ft"),
+            r"\midrule",
+            r"\multicolumn{5}{@{}l}{\textit{B. Paired $\Delta$ test AUC, graft $-$ random weights}} \\", head,
+            r" & Median $\Delta$ & +/$-$ & Median $\Delta$ & +/$-$ \\"]
     rec_scope = f"over {n_rec} recipients"
-    rows += [r"\midrule", r"\multicolumn{3}{@{}l}{\textit{Graft $-$ random weights: median $\Delta$, "
-             r"positive/negative}} \\"]
-    for name, q in (("Refit, over cases", "graft_refit - ksham_refit"),
-                    ("Refit + fine-tune, over cases", "graft_refit_ft - ksham_refit_ft")):
-        rows.append([name] + [dcell(g, q, "over cases") for g in regs])
-    for name, q in (("Refit, per recipient", "graft_refit - ksham_refit"),
-                    ("Refit + fine-tune, per recipient", "graft_refit_ft - ksham_refit_ft")):
-        rows.append([name] + [dcell(g, q, rec_scope) for g in regs])
+    for name, q, scope in (("Refit, over cases", "graft_refit - ksham_refit", "over cases"),
+                           ("Refit + fine-tune, over cases", "graft_refit_ft - ksham_refit_ft", "over cases"),
+                           ("Refit, per recipient", "graft_refit - ksham_refit", rec_scope),
+                           ("Refit + fine-tune, per recipient", "graft_refit_ft - ksham_refit_ft", rec_scope)):
+        row = [name]
+        for g in regs:
+            r = summ[(g, q, scope)]
+            row += [dstar(r["median"], r["sign_test_p"]), pm(r["n_positive"], r["n_negative"], r["n_zero"])]
+        rows.append(row)
     n_donors = len({c["case"].split("-", 1)[1] for c in cases})
-    return table("cc", ["", "Early stopping", "500 epochs"], rows,
+    return table("cccc", None, rows,
                  f"Grafting the missing rule into MONK-2: {n_cases} cases ({n_rec} recipients $\\times$ "
-                 f"{n_donors} donor gates), {n_test} test rows, {n_val} validation rows. Median test AUC.",
-                 "tab:ch7-ex3-monk2")
+                 f"{n_donors} donor gates), {n_test} test rows, {n_val} validation rows.",
+                 "tab:ch7-ex3-monk2", key("cases or recipients (each recipient's median over its cases)"))
 
 
 def main():
