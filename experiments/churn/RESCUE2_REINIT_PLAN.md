@@ -296,3 +296,30 @@ K8 refits and appends a generated section to `REFIT_CHECK.md`.
 
 **Other rules:** test read once per condition; no DB writes; outputs run twice and checked
 byte-identical. Files: `kaiming_sham_d2.csv` (`run_kaiming_sham.py --study d2`).
+
+### Amendment K-ES (29 Nov 2026): the Kaiming sham with early stopping
+
+Requested by Mike: the thesis reports grafting with early stopping throughout. Written and
+committed **before the run**. Amendment K's 500-epoch D2 results stay as recorded and are not in
+the thesis.
+
+**What is the same as amendment K:**
+- The same 35 cases.
+- The same Kaiming draws: seeds 1000–1009, dead units at draw checked on the train rows; a draw
+  does not depend on the regime.
+- No dead-unit resets during fine-tuning.
+
+**What changes** (as D2's early-stopping arm, `EARLY_STOPPING_PLAN.md`):
+- **Refit:** on the 3,200 fit rows of `val_split.json`.
+- **Fine-tune:** masked fine-tune on the fit rows, with early stopping on the 800 validation rows
+  (patience 50, min_delta 1e-5, at most 5,000 epochs, best weights restored); fine-tune seed =
+  recipient seed.
+- **Other conditions:** read from the committed `rescue2_es.csv`.
+- **Check:** each case's rebuilt alias + refit on the fit rows must reproduce `rescue2_es.csv`'s
+  condition 4 test AUC (to 1e-12), otherwise the run stops.
+
+**Outcomes:** as amendment K, from the early-stopping rows.
+
+**File:** `kaiming_sham_d2_es.csv` (`run_kaiming_sham.py --study d2 --regime es`); summaries in
+`kaiming_sham_cases.csv` and `kaiming_sham_summary.csv` with regime `es`. Run twice, checked
+byte-identical.

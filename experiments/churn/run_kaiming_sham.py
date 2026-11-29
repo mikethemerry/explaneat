@@ -88,8 +88,8 @@ def d2_cases():
     return data, cases, prepared
 
 
-def committed_d2_alias_refit():
-    with open(ec.HERE / "rescue2.csv") as f:
+def committed_d2_alias_refit(regime="e500"):
+    with open(ec.HERE / ("rescue2_es.csv" if regime == "es" else "rescue2.csv")) as f:
         return {r["case"]: float(r["test_auc"]) for r in csv.DictReader(f)
                 if r["kind"] == "condition" and r["condition"] == "ko-alias-refit" and r["test_auc"]}
 
@@ -101,7 +101,13 @@ def run_d2(args, out_dir):
         i, n = (int(x) for x in args.shard.split("/"))
         cases = cases[i::n]
     Xtr, ytr, Xte, yte = data["X_train"], data["y_train"], data["X_test"], data["y_test"]
-    committed = committed_d2_alias_refit()
+    es = args.regime == "es"
+    committed = committed_d2_alias_refit(args.regime)
+    if es:  # amendment K-ES: refit on the fit rows, early stopping on the validation rows
+        Xf, yf, Xv, yv, _ = ec.load_val_split(data)
+        Xr, yr = Xf, yf
+    else:
+        Xr, yr = Xtr, ytr
     t0 = time.time()
     trained = []
     for case in cases:  # train only
@@ -114,13 +120,17 @@ def run_d2(args, out_dir):
               if k[0] < 0 and k[1] in cfg.genome_config.output_keys]
         for seed in SEEDS:
             sh, kinfo, sr, rinfo = draw_and_refit(
-                gg, rec, cfg, Xtr, seed, lambda g: rr.refit_graft(g, rec, cfg, Xtr, ytr))
+                gg, rec, cfg, Xtr, seed, lambda g: rr.refit_graft(g, rec, cfg, Xr, yr))
             z = gs.output_preactivation_terms(sh, cfg, Xtr)["z"]
             s_sh, _, _ = gs.readout_contribution(sh, cfg, Xtr, readout, io)
             err = float(np.max(np.abs(z - (K["z_ko"] + s_sh))))
             if err > LOGIT_TOL:
                 raise SystemExit(f"{case} draw {seed}: sham logit != KO logit + contribution ({err})")
-            ft, finfo = gs.finetune(sr, cfg, Xtr, ytr, 500, rs, mask_phantom=True, return_info=True)
+            if es:
+                ft, finfo = gs.finetune(sr, cfg, Xf, yf, seed=rs, **ec.es_kwargs(Xv, yv))
+            else:
+                ft, finfo = gs.finetune(sr, cfg, Xtr, ytr, 500, rs, mask_phantom=True,
+                                        return_info=True)
             trained.append((case, P, seed, rec, kinfo, sr, rinfo, ft, finfo))
         print(f"   {case}: trained ({time.time() - t0:.0f}s)", flush=True)
     rows, checked = [], {}
@@ -128,14 +138,16 @@ def run_d2(args, out_dir):
         R = P["R"]
         cfg = R["config"]
         if case not in checked:
-            a = auc(P["grafts"]["alias"]["refit"], cfg, Xte, yte)
+            alias = (rr.refit_graft(P["grafts"]["alias"]["graft"], P["grafts"]["alias"]["rec"], cfg,
+                                    Xr, yr)[0] if es else P["grafts"]["alias"]["refit"])
+            a = auc(alias, cfg, Xte, yte)
             if abs(a - committed[case]) > AUC_TOL:
                 raise SystemExit(f"{case}: rebuilt alias + refit test AUC {a} != rescue2.csv "
                                  f"{committed[case]}")
             checked[case] = a
         common = {"study": "d2", "case": case, "recipient_seed": R["seed"],
                   "recipient_feature": R["name"], "donor_seed": P["A"]["seed"],
-                  "donor_feature": P["A"]["name"], "regime": "e500", "draw_seed": seed,
+                  "donor_feature": P["A"]["name"], "regime": args.regime, "draw_seed": seed,
                   **base_fields(kinfo, rec),
                   "dead_after_refit": len(gs.dead_grafted_units(sr, cfg, rec, Xtr)),
                   "refit_converged": rinfo["converged"], "refit_n_rows": rinfo["n_rows"],
@@ -146,28 +158,30 @@ def run_d2(args, out_dir):
         rows.append(dict(common, condition="ko-ksham-refit-ft", train_auc=auc(ft, cfg, Xtr, ytr),
                          test_auc=auc(ft, cfg, Xte, yte),
                          dead_after_ft=len(gs.dead_grafted_units(ft, cfg, rec, Xtr)),
-                         ft_epochs=finfo["epochs"]))
-    name = (f"kaiming_sham_d2.shard{args.shard.replace('/', 'of')}.csv" if args.shard
-            else "kaiming_sham_d2.csv")
+                         ft_epochs=finfo["epochs"], ft_best_epoch=finfo.get("best_epoch", ""),
+                         ft_stopped_by=finfo.get("stopped_by", "")))
+    stem = "kaiming_sham_d2" + ("_es" if es else "")
+    name = (f"{stem}.shard{args.shard.replace('/', 'of')}.csv" if args.shard else f"{stem}.csv")
     write(out_dir / name, rows)
 
 
-def merge_d2(n, out_dir):
+def merge_d2(n, out_dir, regime="e500"):
     import run_rescue2  # noqa: F401  (case order comes from the committed selection)
     with open(ec.HERE / "rescue2_selection.csv") as f:
         order = [r["case"] for r in csv.DictReader(f) if r["kind"] == "pair" and r["include"] == "True"]
+    stem = "kaiming_sham_d2" + ("_es" if regime == "es" else "")
     rows = []
     for i in range(n):
-        with open(out_dir / f"kaiming_sham_d2.shard{i}of{n}.csv") as f:
+        with open(out_dir / f"{stem}.shard{i}of{n}.csv") as f:
             rows += list(csv.DictReader(f))
     rows.sort(key=lambda r: (order.index(r["case"]), int(r["draw_seed"]), r["condition"]))
     if len(rows) != 35 * len(SEEDS) * 2:
         raise SystemExit(f"{len(rows)} merged rows, expected {35 * len(SEEDS) * 2}")
-    with open(out_dir / "kaiming_sham_d2.csv", "w", newline="") as f:
+    with open(out_dir / f"{stem}.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=COLS, lineterminator="\n")
         w.writeheader()
         w.writerows(rows)
-    print(f"wrote {out_dir / 'kaiming_sham_d2.csv'} ({len(rows)} rows)")
+    print(f"wrote {out_dir / (stem + '.csv')} ({len(rows)} rows)")
 
 
 # ====================================================================== F2
@@ -236,12 +250,14 @@ def main():
     ap.add_argument("--study", choices=["d2", "f2"], required=True)
     ap.add_argument("--shard", help="d2 only: i/n, run every n-th case starting at i")
     ap.add_argument("--merge", type=int, help="d2 only: merge n shards")
+    ap.add_argument("--regime", choices=["e500", "es"], default="e500",
+                    help="d2 only: fixed E = 500 (amendment K) or early stopping (amendment K-ES)")
     ap.add_argument("--out-dir", default=str(ec.HERE))
     args = ap.parse_args()
     torch.set_num_threads(1)
     out_dir = Path(args.out_dir)
     if args.study == "d2" and args.merge:
-        merge_d2(args.merge, out_dir)
+        merge_d2(args.merge, out_dir, args.regime)
         return
     from explaneat.db.base import db
     db.init_db()
