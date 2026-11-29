@@ -83,14 +83,15 @@ def paired_rows(table):
     return [r for r in read(HERE / "ch7_exp3_paired.csv") if r["table"] == table]
 
 
-def pcell(r):
-    return f"${float(r['median']):+.3f}{stars(r['p_holm'])}$"
+def pcell(r, sign=1):
+    """Median paired difference (negated for the reverse direction: the median of the negated differences is
+    the negated median; the sign test is symmetric) with Holm-adjusted stars."""
+    return f"${sign * float(r['median']):+.3f}{stars(r['p_holm'])}$"
 
 
 def grid_table(table, arms, upper, lower, title, label, halves):
-    """x-vs-y grid: cell (i, j) holds the median paired difference of arms i and j, first-listed minus
-    second-listed; the upper half (i < j) from stage ``upper``, the lower half (i > j) from stage ``lower``
-    (None: upper half only, row minus column)."""
+    """x-vs-y grid: cell (i, j) holds the median paired difference row arm minus column arm; the upper half
+    (i < j) from stage ``upper``, the lower half (i > j) from stage ``lower`` (None: upper half only)."""
     rows = paired_rows(table)
     fam = {int(r["family_size"]) for r in rows}
     if len(fam) != 1:
@@ -106,18 +107,20 @@ def grid_table(table, arms, upper, lower, title, label, halves):
             if i == j:
                 cells.append("")
                 continue
-            stage, (x, y) = (upper, (a, b)) if i < j else (lower, (b, a))
+            # every cell is row minus column; comparisons are stored in arm order, so below the
+            # diagonal (row after column) the stored difference is negated
+            stage, (x, y), sign = (upper, (a, b), 1) if i < j else (lower, (b, a), -1)
             if stage is None:
                 cells.append("")
                 continue
             r = look.get((stage, x, y))
-            cells.append(pcell(r) if r else "--")
+            cells.append(pcell(r, sign) if r else "--")
         body.append(cells)
     used = {k for k in look if (k[0] == upper or k[0] == lower)}
     if len(used) != len(rows):
         raise SystemExit(f"{table}: {len(rows) - len(used)} comparisons not shown in the grid")
-    what = ("row minus column" if lower is None else "first-listed arm minus second-listed")
-    caption = (f"{title} Each cell is the median difference in test AUC, {what}" + (f"; {halves}" if halves else "")
+    caption = (f"{title} Each cell is the median difference in test AUC, row minus column"
+               + (f"; {halves}" if halves else "")
                + r". $^{*}p<0.05$, $^{**}p<0.01$, $^{***}p<0.001$ (two-sided sign test, Holm-adjusted within "
                r"the table).")
     return table_fn("c" * len(col_arms), [""] + [rf"\textit{{{a}}}" for a in col_arms], body, caption, label)
