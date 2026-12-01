@@ -182,8 +182,124 @@ def subset():
     print(len(out), "images for the second labeller")
 
 
+def mike_labels():
+    """labels_mike.json: {property: {row: 'with' | 'without' | 'unsure'}}, exported from the labelling page."""
+    f = os.path.join(OUT, "labels_mike.json")
+    if not os.path.exists(f):
+        return {}
+    return {k: {int(r): v for r, v in d.items()} for k, d in json.load(open(f))["labels"].items()}
+
+
+def auc(pos, neg):
+    from scipy.stats import rankdata
+    r = rankdata(np.concatenate([pos, neg]))
+    return float((r[:len(pos)].sum() - len(pos) * (len(pos) + 1) / 2) / (len(pos) * len(neg)))
+
+
+def boot(pos, neg, n=2000, seed=0):
+    rng = np.random.default_rng(seed)
+    v = [auc(rng.choice(pos, len(pos)), rng.choice(neg, len(neg))) for _ in range(n)]
+    return [float(np.quantile(v, 0.025)), float(np.quantile(v, 0.975))]
+
+
+def evidence(rows):
+    """Each structure's exact evidence for the image's own digit (signals.py), and each structure's main-exit
+    pooled response (atlas.py), for the given MNIST rows."""
+    import torch
+    import torch.nn.functional as F
+    from atlas import RECORD
+    from explaneat.conv.model_state import ConvModelStateEngine, load_record
+    from explaneat.conv.network import resample
+    torch.set_num_threads(2)
+    r = json.load(open(os.path.join(HERE, "readout", "readout.json")))
+    feeders, struct, names = r["feeders"], r["structure_of"], r["structures"]
+    eng, g, cfg, _ = load_record(RECORD)
+    st = ConvModelStateEngine.from_genome(g, cfg).state
+    outs = list(st.structure.output_node_ids)
+    conns = [c for c in st.structure.connections if c.enabled and c.to_node in outs]
+    W = np.asarray(st.head_w, np.float64)
+    _, X, y = held_out()
+    Xr = (X[rows].reshape(-1, 1, 28, 28) / 255.0).astype(np.float32).astype(np.float64)
+    yr = y[rows].astype(int)
+    maps, _ = st.run(Xr, keep=set(feeders) | set(outs))
+    T = np.zeros((len(rows), len(feeders), 10))
+    with torch.no_grad():
+        for c in conns:
+            lvl = st.level(c.to_node)
+            src = resample(maps[c.from_node], st.level(c.from_node), lvl, cfg.level_size(lvl))
+            k = torch.as_tensor(st.kernels[c.innovation], dtype=torch.float64)
+            m = F.conv2d(src, k.view(1, 1, *k.shape), padding=k.shape[0] // 2).mean(dim=(1, 2, 3)).numpy()
+            T[:, feeders.index(c.from_node), :] += m[:, None] * W[:, outs.index(c.to_node)][None, :]
+    T = T - T.mean(2, keepdims=True)
+    ev = {s: T[np.arange(len(rows)), :, yr][:, [i for i, f in enumerate(feeders) if struct[f] == s]].sum(1) for s in names}
+    mains = {a.name: a.evidence["main_exit"] for a in eng.annotations if a.name in names}
+    resp = {}
+    for i in range(0, len(rows), 500):
+        m, _ = eng.state.forward(torch.as_tensor(Xr[i:i + 500]), only=set(mains.values()))
+        for s, node in mains.items():
+            resp.setdefault(s, []).append(m[node].reshape(m[node].shape[0], -1).mean(1).numpy())
+    resp = {s: np.concatenate(v) for s, v in resp.items()}
+    ink = Xr.reshape(len(rows), -1).sum(1)
+    return ev, resp, ink
+
+
 def test():
-    raise SystemExit("test: written after the label files are committed")
+    L = claude_labels()
+    M = mike_labels()
+    rows = sorted({r for d in L.values() for r in d})
+    ev, resp, ink = evidence(np.array(rows))
+    ix = {r: i for i, r in enumerate(rows)}
+    bar, mn = PRE["pass_bar"], PRE["min_per_class"]
+    res = []
+    for p in PRE["properties"]:
+        lab = L[p["id"]]
+        w = [ix[r] for r, v in sorted(lab.items()) if v == "with"]
+        wo = [ix[r] for r, v in sorted(lab.items()) if v == "without"]
+        testable = len(w) >= mn and len(wo) >= mn
+        mk = M.get(p["id"], {})
+        agree = {}
+        if mk:
+            both = [(lab[r], v) for r, v in mk.items() if r in lab]
+            for side in ("with", "without"):
+                mine = [v for c, v in both if c == side]
+                agree[side] = {"n": len(mine), "same": sum(v == side for v in mine), "mike_unsure": sum(v == "unsure" for v in mine)}
+            sure = [(c, v) for c, v in both if c != "unsure" and v != "unsure"]
+            if sure:
+                po = np.mean([c == v for c, v in sure])
+                pc = sum(np.mean([c == k for c, _ in sure]) * np.mean([v == k for _, v in sure]) for k in ("with", "without"))
+                agree["kappa"] = float((po - pc) / (1 - pc)) if pc < 1 else None
+                agree["n_both_sure"] = len(sure)
+        ink_auc = auc(ink[w], ink[wo]) if testable else None
+        for s, d in p["predictions"]:
+            row = {"property": p["id"], "digit": p["digit"], "structure": s, "predicted": d,
+                   "n_with": len(w), "n_without": len(wo), "testable": testable, "ink_auc_with_vs_without": ink_auc}
+            if testable:
+                a, b = (ev[s][wo], ev[s][w]) if d == "less" else (ev[s][w], ev[s][wo])
+                row["auc"] = auc(a, b)
+                row["ci95"] = boot(a, b)
+                row["holds"] = row["auc"] >= bar
+                row["response_auc_with_vs_without"] = auc(resp[s][w], resp[s][wo])
+                mw = [ix[r] for r, v in mk.items() if v == "with" and r in ix]
+                mwo = [ix[r] for r, v in mk.items() if v == "without" and r in ix]
+                if len(mw) >= 3 and len(mwo) >= 3:
+                    a2, b2 = (ev[s][mwo], ev[s][mw]) if d == "less" else (ev[s][mw], ev[s][mwo])
+                    row["auc_on_mike_labels"] = auc(a2, b2)
+                    row["mike_n"] = [len(mw), len(mwo)]
+            row["agreement"] = agree
+            res.append(row)
+    json.dump({"preregistration": "phase3/preregistration.json", "pass_bar": bar, "results": res},
+              open(os.path.join(OUT, "results.json"), "w"), indent=1)
+    with open(os.path.join(OUT, "results.csv"), "w", newline="") as fh:
+        wr = csv.writer(fh)
+        wr.writerow(["property", "digit", "structure", "predicted", "n_with", "n_without", "auc", "ci_low", "ci_high",
+                     "holds", "auc_on_mike_labels", "response_auc", "ink_auc"])
+        for r in res:
+            f = lambda v: "" if v is None else (f"{v:.3f}" if isinstance(v, float) else v)
+            wr.writerow([r["property"], r["digit"], r["structure"], r["predicted"], r["n_with"], r["n_without"],
+                         f(r.get("auc")), f(r.get("ci95", [None])[0]), f(r.get("ci95", [None, None])[1]),
+                         r.get("holds", ""), f(r.get("auc_on_mike_labels")), f(r.get("response_auc_with_vs_without")),
+                         f(r.get("ink_auc_with_vs_without"))])
+    print(open(os.path.join(OUT, "results.csv")).read())
 
 
 if __name__ == "__main__":
