@@ -279,6 +279,13 @@ def test():
                 row["ci95"] = boot(a, b)
                 row["holds"] = row["auc"] >= bar
                 row["response_auc_with_vs_without"] = auc(resp[s][w], resp[s][wo])
+                # post hoc (not preregistered; added after the first run): the same AUC on the evidence beyond what
+                # the ink predicts (residual of a straight-line fit of evidence on ink over this digit's labelled images)
+                idx = np.array(w + wo)
+                b_ = np.polyfit(ink[idx], ev[s][idx], 1)
+                rs = ev[s] - np.polyval(b_, ink)
+                a3, b3 = (rs[wo], rs[w]) if d == "less" else (rs[w], rs[wo])
+                row["auc_ink_adjusted_post_hoc"] = auc(a3, b3)
                 mw = [ix[r] for r, v in mk.items() if v == "with" and r in ix]
                 mwo = [ix[r] for r, v in mk.items() if v == "without" and r in ix]
                 if len(mw) >= 3 and len(mwo) >= 3:
@@ -292,13 +299,14 @@ def test():
     with open(os.path.join(OUT, "results.csv"), "w", newline="") as fh:
         wr = csv.writer(fh)
         wr.writerow(["property", "digit", "structure", "predicted", "n_with", "n_without", "auc", "ci_low", "ci_high",
-                     "holds", "auc_on_mike_labels", "response_auc", "ink_auc"])
+                     "holds", "auc_on_mike_labels", "response_auc", "ink_auc", "auc_ink_adjusted_post_hoc", "kappa"])
         for r in res:
             f = lambda v: "" if v is None else (f"{v:.3f}" if isinstance(v, float) else v)
             wr.writerow([r["property"], r["digit"], r["structure"], r["predicted"], r["n_with"], r["n_without"],
                          f(r.get("auc")), f(r.get("ci95", [None])[0]), f(r.get("ci95", [None, None])[1]),
                          r.get("holds", ""), f(r.get("auc_on_mike_labels")), f(r.get("response_auc_with_vs_without")),
-                         f(r.get("ink_auc_with_vs_without"))])
+                         f(r.get("ink_auc_with_vs_without")), f(r.get("auc_ink_adjusted_post_hoc")),
+                         f(r["agreement"].get("kappa"))])
     print(open(os.path.join(OUT, "results.csv")).read())
 
 

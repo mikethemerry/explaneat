@@ -80,3 +80,26 @@ Files: `signals/signals.json` (cells, votes, image rows, mean maps), `signals/ow
 images ranked by evidence beyond what their ink predicts (residual of a straight-line fit of evidence on ink,
 ink = sum of pixel values, within the digit), with the within-digit Spearman r of evidence with ink in the
 title (`ink_spearman` in `signals.json`). Both stages were run twice and their outputs are byte-identical.
+
+## Phase 3: held-out test of the Checkpoint 2 properties
+
+Preregistered in `phase3/preregistration.json` (12 properties, predictions, pass bar within-digit AUC >= 0.75,
+at least 15 'with' and 15 'without'), with amendment A1 (extension of the 7 rare properties to every held-out
+image of the digit; stratified second-labeller subset), made before any held-out response was computed. The
+git history records the order: preregistration and sample, Claude's labels, A1, extension labels, the
+second labeller's images, Mike's labels, then the first run of `test`.
+
+```bash
+uv run python experiments/conv_neat/semantic/phase3.py sample    # 150 held-out images per digit
+uv run python experiments/conv_neat/semantic/phase3.py sheets    # contact sheets (images only)
+uv run python experiments/conv_neat/semantic/phase3.py extend    # A1 extension and its sheets
+uv run python experiments/conv_neat/semantic/phase3.py subset    # second labeller's 20 per property
+uv run python experiments/conv_neat/semantic/phase3.py test      # results.json, results.csv
+```
+
+Labels are inputs, not results: `phase3/labels_claude.json`, `labels_claude_ext.json` (Claude, from the
+sheets), `labels_mike.json` (Mike, from the blind labelling page; exported unchanged). `results.csv` per
+prediction: n with / without, AUC (oriented so the prediction is > 0.5) with a bootstrap 95% interval, the
+verdict, the AUC on Mike's labels, the main-exit response AUC, the ink AUC (with vs without), Cohen's kappa
+between the labellers on the 20, and a **post-hoc** (not preregistered) AUC on the evidence beyond what the
+ink predicts. `test` was run twice; the output is byte-identical.
