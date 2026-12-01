@@ -110,3 +110,22 @@ ink predicts. `test` was run twice; the output is byte-identical.
 from committed files: `explainer/P<k>.png` (8 held-out 'with' over 8 'without' images per tested property,
 Claude's labels, seeded) and `explainer/top_<structure>.png` (the 10 discovery images with the strongest
 main-exit response). Run twice; byte-identical.
+
+## Cases: positive and negative galleries, flips, stroke edits
+
+```bash
+uv run python experiments/conv_neat/semantic/cases.py galleries   # cases/galleries.json
+uv run python experiments/conv_neat/semantic/cases.py flips       # cases/flips.csv, flips_summary.json
+uv run python experiments/conv_neat/semantic/cases.py edits       # cases/edits.json
+uv run python experiments/conv_neat/semantic/cases.py figures     # galleries/*.png, flips_matrix.png, edit_*.png
+```
+
+* **Galleries**: per prediction that held, four rows of held-out images: with / without the property, where the
+  structure's evidence agrees most and least with the prediction.
+* **Feature-space flips**: for each correctly read held-out image, the smallest move of one structure's exact terms
+  toward their average on another digit's images (fraction t of the way) that changes the read.
+* **Stroke edits**: a bar closing the top of open-top 4s (control: the same bar along the bottom) and a 10-px base
+  under plain 1s (control: the same stroke upright through the middle); flip rates, the margin change split exactly
+  over the structures, and how many flips putting back the main structure's terms undoes.
+
+All stages run twice; byte-identical.
