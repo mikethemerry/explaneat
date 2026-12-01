@@ -68,6 +68,8 @@ def compute():
     own = S[np.arange(len(yd)), :, yd]                  # n x s: evidence for the image's own digit
     votes = np.stack([[[float(S[yd == t, j, d].mean()) for t in range(10)] for j in range(len(names))] for d in range(10)])
 
+    ink = Xd.reshape(len(Xd), -1).sum(1)               # amount of ink: sum of pixel values in [0, 1]
+    from scipy.stats import spearmanr
     cells = []
     for d in range(10):
         for j, s in enumerate(names):
@@ -78,6 +80,11 @@ def compute():
             idx = np.flatnonzero(yd == d)
             o = idx[np.lexsort((idx, -own[idx, j]))]
             mm = maps[fstar][:, 0].numpy()
+            ev, ik = own[idx, j], ink[idx]
+            b = np.polyfit(ik, ev, 1)
+            res = ev - np.polyval(b, ik)                # evidence beyond what the image's ink predicts
+            oi = idx[np.lexsort((idx, -res))]
+            rk = {int(i): float(v) for i, v in zip(idx, res)}
             cells.append({"digit": d, "structure": s, "evidence": float(Es[d, j]), "presence": float(Ep[d, j]),
                           "absence": float(Ea[d, j]), "kind": "present" if abs(Ep[d, j]) >= abs(Ea[d, j]) else "absent",
                           "map": fstar, "maps": [feeders[i] for i in fi],
@@ -85,6 +92,11 @@ def compute():
                           "votes": votes[d, j].tolist(),
                           "most": [{"row": int(rows[i]), "evidence": float(own[i, j]), "pred": int(pred[i])} for i in o[:N_SHOW]],
                           "least": [{"row": int(rows[i]), "evidence": float(own[i, j]), "pred": int(pred[i])} for i in o[::-1][:N_SHOW][::-1]],
+                          "ink_spearman": float(spearmanr(ik, ev).statistic), "ink_fit": [float(b[0]), float(b[1])],
+                          "most_for_ink": [{"row": int(rows[i]), "evidence": float(own[i, j]), "beyond_ink": rk[int(i)],
+                                            "ink": float(ink[i]), "pred": int(pred[i])} for i in oi[:N_SHOW]],
+                          "least_for_ink": [{"row": int(rows[i]), "evidence": float(own[i, j]), "beyond_ink": rk[int(i)],
+                                             "ink": float(ink[i]), "pred": int(pred[i])} for i in oi[::-1][:N_SHOW][::-1]],
                           "mean_map_digit": np.round(mm[yd == d].mean(0), 6).tolist(),
                           "mean_map_all": np.round(mm.mean(0), 6).tolist()})
     os.makedirs(OUT, exist_ok=True)
@@ -154,6 +166,38 @@ def figures():
         manifest.append({"file": f"cards/{fn}", **{k: c[k] for k in ("digit", "structure", "evidence", "kind", "map", "maps")}})
     json.dump(manifest, open(os.path.join(OUT, "cards.json"), "w"), indent=1)
     print(len(manifest), "cards in", od)
+    ink_cards(plt, sig, Xr)
+
+
+def ink_cards(plt, sig, Xr):
+    """The same cells with the ink taken out: images ranked by evidence beyond what their ink predicts
+    (residual of a straight-line fit of evidence on ink, within the digit)."""
+    od = os.path.join(OUT, "cards_ink")
+    os.makedirs(od, exist_ok=True)
+    for c in sig["cells"]:
+        d, s = c["digit"], c["structure"]
+        fig = plt.figure(figsize=(11, 3.3))
+        gs = fig.add_gridspec(2, 17, hspace=0.45, wspace=0.08, left=0.04, right=0.99, top=0.80, bottom=0.03)
+        for rowk, (key, lab) in enumerate((("most_for_ink", "most for\nits ink"), ("least_for_ink", "least for\nits ink"))):
+            la = fig.add_subplot(gs[rowk, 0])
+            la.axis("off")
+            la.text(0.5, 0.5, lab, ha="center", va="center", fontsize=7)
+            for k, im in enumerate(c[key]):
+                a3 = fig.add_subplot(gs[rowk, 1 + 2 * k:3 + 2 * k])
+                a3.imshow(1 - Xr[im["row"]].reshape(28, 28) / 255.0, cmap="gray", vmin=0, vmax=1)
+                a3.set_xticks([])
+                a3.set_yticks([])
+                wrong = im["pred"] != d
+                for sp in a3.spines.values():
+                    sp.set_color("#d7301f" if wrong else "0.6")
+                    sp.set_linewidth(2.2 if wrong else 0.6)
+                a3.set_title(f"{im['beyond_ink']:+.1f} · ink {im['ink']:.0f}" + (f" →{im['pred']}" if wrong else ""),
+                             fontsize=6.3, color="#d7301f" if wrong else "black", pad=1.5)
+        fig.suptitle(f"digit {d} · {s}, ink taken out: evidence beyond what the ink predicts  "
+                     f"(within {d}s, Spearman r of evidence with ink = {c['ink_spearman']:+.2f})", fontsize=9.5)
+        fig.savefig(os.path.join(od, f"d{d}_{s}.png"), dpi=130, metadata={"Software": None})
+        plt.close(fig)
+    print(len(sig["cells"]), "ink cards in", od)
 
 
 if __name__ == "__main__":

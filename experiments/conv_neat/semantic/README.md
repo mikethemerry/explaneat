@@ -76,4 +76,7 @@ uv run python experiments/conv_neat/semantic/signals.py figures
 
 Files: `signals/signals.json` (cells, votes, image rows, mean maps), `signals/own_digit_evidence.csv.gz`
 (every discovery image's per-structure evidence for its own digit), `signals/cards/d<digit>_<structure>.png`,
-`signals/cards.json` (index). Both stages were run twice and their outputs are byte-identical.
+`signals/cards.json` (index). `signals/cards_ink/` holds the same cells with the ink taken out: the digit's
+images ranked by evidence beyond what their ink predicts (residual of a straight-line fit of evidence on ink,
+ink = sum of pixel values, within the digit), with the within-digit Spearman r of evidence with ink in the
+title (`ink_spearman` in `signals.json`). Both stages were run twice and their outputs are byte-identical.
