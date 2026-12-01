@@ -103,3 +103,10 @@ prediction: n with / without, AUC (oriented so the prediction is > 0.5) with a b
 verdict, the AUC on Mike's labels, the main-exit response AUC, the ink AUC (with vs without), Cohen's kappa
 between the labellers on the 20, and a **post-hoc** (not preregistered) AUC on the evidence beyond what the
 ink predicts. `test` was run twice; the output is byte-identical.
+
+## Explainer pictures
+
+`uv run python experiments/conv_neat/semantic/explainer.py` draws the pictures of the plain-language explainer
+from committed files: `explainer/P<k>.png` (8 held-out 'with' over 8 'without' images per tested property,
+Claude's labels, seeded) and `explainer/top_<structure>.png` (the 10 discovery images with the strongest
+main-exit response). Run twice; byte-identical.
