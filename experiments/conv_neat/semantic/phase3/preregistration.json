@@ -1,11 +1,32 @@
 {
  "fixed_on": "2026-12-01, Checkpoint 2 (every property kept by Mike; pass bar and labelling split chosen by Mike)",
  "images": "held-out half of the validation split (atlas/split_heldout.txt); never shown with any response before the labels are committed",
- "sample": {"per_digit": 150, "seed": 1, "digits": [0, 1, 2, 3, 4, 5, 6, 7, 9],
-            "note": "the same 150 images of a digit are labelled for every property of that digit"},
- "labels": {"values": ["with", "without", "unsure"], "unsure": "left out of the test",
-            "claude": "every sampled image, blind to the network (contact sheets of images only)",
-            "mike": "20 per property, a seeded random subset of the same images, blind to the network and to Claude's labels"},
+ "sample": {
+  "per_digit": 150,
+  "seed": 1,
+  "digits": [
+   0,
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   9
+  ],
+  "note": "the same 150 images of a digit are labelled for every property of that digit"
+ },
+ "labels": {
+  "values": [
+   "with",
+   "without",
+   "unsure"
+  ],
+  "unsure": "left out of the test",
+  "claude": "every sampled image, blind to the network (contact sheets of images only)",
+  "mike": "20 per property, a seeded random subset of the same images, blind to the network and to Claude's labels"
+ },
  "quantity": "the structure's exact evidence for the image's own digit (its convolution terms through the head, centred across digits; readout.py / signals.py)",
  "secondary": "the structure's main-exit pooled response (atlas.py), reported but not used for the verdict",
  "test": "within-digit AUC of the evidence for 'with' vs 'without' images, oriented so the prediction is AUC > 0.5 ('less': P(evidence of a without image > evidence of a with image)); 95% bootstrap interval, 2000 resamples, seed 0, stratified by label",
@@ -13,29 +34,204 @@
  "min_per_class": 15,
  "verdict_rule": "a prediction holds when its AUC >= 0.75; a property is 'found' in a structure when its prediction holds; properties with fewer than 15 'with' or 15 'without' labels are 'not testable'",
  "properties": [
-  {"id": "P1", "digit": 1, "with": "a horizontal base at the bottom and/or a flag (serif) at the top: the 3-stroke 1", "without": "a single stroke, straight or slanted",
-   "predictions": [["S8.4", "less"], ["S2", "less"], ["S6", "more"], ["S8.2", "more"]]},
-  {"id": "P2", "digit": 7, "with": "the left end of the top bar turns down or curls (a hook)", "without": "the top bar ends cleanly on the left (a crossbar does not matter)",
-   "predictions": [["S5", "less"], ["S4", "less"], ["S8.2", "more"]]},
-  {"id": "P3", "digit": 7, "with": "the downstroke curves, like a backward C", "without": "a straight downstroke",
-   "predictions": [["S8.4", "less"]]},
-  {"id": "P4", "digit": 4, "with": "a closed top: the two upper strokes meet (triangle, 9-like)", "without": "an open top, like a seven-segment 4",
-   "predictions": [["S5", "less"]]},
-  {"id": "P5", "digit": 4, "with": "the upright stroke stops just below the crossbar (short tail)", "without": "a clear tail below the crossbar",
-   "predictions": [["S4", "less"], ["S8.2", "less"]]},
-  {"id": "P6", "digit": 6, "with": "the top stroke curls right over (to the right or down)", "without": "a straight or gently curved top stroke",
-   "predictions": [["S5", "less"]]},
-  {"id": "P7", "digit": 9, "with": "the tail curls left at the bottom (g-like)", "without": "a straight stem",
-   "predictions": [["S8.2", "less"]]},
-  {"id": "P8", "digit": 9, "with": "the loop is open (like a lower-case a)", "without": "a closed loop",
-   "predictions": [["S4", "less"], ["S8.4", "less"]]},
-  {"id": "P9", "digit": 0, "with": "pinched or crossed in the middle, or an inner stroke (8-like)", "without": "a plain oval or circle",
-   "predictions": [["S8.3", "less"], ["S8.2", "less"]]},
-  {"id": "P10", "digit": 2, "with": "a sharp corner where the diagonal meets the base (Z- or L-like)", "without": "a loop where the diagonal meets the base",
-   "predictions": [["S5", "less"], ["S8.3", "more"], ["S4", "more"]]},
-  {"id": "P11", "digit": 3, "with": "narrow, or open (the ends do not curl back toward the middle)", "without": "wide, with both ends curling back toward the middle (near an 8)",
-   "predictions": [["S6", "less"], ["S8.2", "less"]]},
-  {"id": "P12", "digit": 5, "with": "a short top bar, or one close to the middle stroke (9-like)", "without": "a full-width top bar well above the middle stroke",
-   "predictions": [["S4", "less"]]}
+  {
+   "id": "P1",
+   "digit": 1,
+   "with": "a horizontal base at the bottom and/or a flag (serif) at the top: the 3-stroke 1",
+   "without": "a single stroke, straight or slanted",
+   "predictions": [
+    [
+     "S8.4",
+     "less"
+    ],
+    [
+     "S2",
+     "less"
+    ],
+    [
+     "S6",
+     "more"
+    ],
+    [
+     "S8.2",
+     "more"
+    ]
+   ]
+  },
+  {
+   "id": "P2",
+   "digit": 7,
+   "with": "the left end of the top bar turns down or curls (a hook)",
+   "without": "the top bar ends cleanly on the left (a crossbar does not matter)",
+   "predictions": [
+    [
+     "S5",
+     "less"
+    ],
+    [
+     "S4",
+     "less"
+    ],
+    [
+     "S8.2",
+     "more"
+    ]
+   ]
+  },
+  {
+   "id": "P3",
+   "digit": 7,
+   "with": "the downstroke curves, like a backward C",
+   "without": "a straight downstroke",
+   "predictions": [
+    [
+     "S8.4",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P4",
+   "digit": 4,
+   "with": "a closed top: the two upper strokes meet (triangle, 9-like)",
+   "without": "an open top, like a seven-segment 4",
+   "predictions": [
+    [
+     "S5",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P5",
+   "digit": 4,
+   "with": "the upright stroke stops just below the crossbar (short tail)",
+   "without": "a clear tail below the crossbar",
+   "predictions": [
+    [
+     "S4",
+     "less"
+    ],
+    [
+     "S8.2",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P6",
+   "digit": 6,
+   "with": "the top stroke curls right over (to the right or down)",
+   "without": "a straight or gently curved top stroke",
+   "predictions": [
+    [
+     "S5",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P7",
+   "digit": 9,
+   "with": "the tail curls left at the bottom (g-like)",
+   "without": "a straight stem",
+   "predictions": [
+    [
+     "S8.2",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P8",
+   "digit": 9,
+   "with": "the loop is open (like a lower-case a)",
+   "without": "a closed loop",
+   "predictions": [
+    [
+     "S4",
+     "less"
+    ],
+    [
+     "S8.4",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P9",
+   "digit": 0,
+   "with": "pinched or crossed in the middle, or an inner stroke (8-like)",
+   "without": "a plain oval or circle",
+   "predictions": [
+    [
+     "S8.3",
+     "less"
+    ],
+    [
+     "S8.2",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P10",
+   "digit": 2,
+   "with": "a sharp corner where the diagonal meets the base (Z- or L-like)",
+   "without": "a loop where the diagonal meets the base",
+   "predictions": [
+    [
+     "S5",
+     "less"
+    ],
+    [
+     "S8.3",
+     "more"
+    ],
+    [
+     "S4",
+     "more"
+    ]
+   ]
+  },
+  {
+   "id": "P11",
+   "digit": 3,
+   "with": "narrow, or open (the ends do not curl back toward the middle)",
+   "without": "wide, with both ends curling back toward the middle (near an 8)",
+   "predictions": [
+    [
+     "S6",
+     "less"
+    ],
+    [
+     "S8.2",
+     "less"
+    ]
+   ]
+  },
+  {
+   "id": "P12",
+   "digit": 5,
+   "with": "a short top bar, or one close to the middle stroke (9-like)",
+   "without": "a full-width top bar well above the middle stroke",
+   "predictions": [
+    [
+     "S4",
+     "less"
+    ]
+   ]
+  }
+ ],
+ "amendments": [
+  {
+   "id": "A1",
+   "date": "2026-12-01",
+   "approved_by": "Mike",
+   "made_before": "any held-out response was computed (only Claude's blind labels of the 150-image sample existed)",
+   "reason": "seven properties had fewer than 15 'with' images in the 150-image sample (P1 8, P4 13, P5 10, P6 10, P7 7, P9 12, P12 12)",
+   "change": "for P1, P4, P5, P6, P7, P9 and P12, every other held-out image of that digit is labelled too (extension sample, numbered from 150 on), and those properties are tested on the sample plus the extension; the other five properties are tested on the 150-image sample as preregistered",
+   "second_labeller": "the 20 images per property are drawn as 10 from Claude's 'with' and 10 from Claude's 'without' labels (seeded), shown to Mike without Claude's labels or the split; agreement is reported per side (and Cohen's kappa on the 20)"
+  }
  ]
 }
