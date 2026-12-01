@@ -5,18 +5,18 @@ Readings and verdict words are drafts for review. In the tests column ✓ = the 
 
 ## Per structure
 
-| Structure | Working name | Verdict | Share of the vote | Fires on (AUC >= 0.6) | Within-digit tests (AUC; on Mike's labels; kappa) | Nearest-flip hinges |
-|---|---|---|---|---|---|---|
-| S5 | Top bar | one story (3 digits) | 20% | 0, 2, 3, 5, 7 | P2 less 0.754 ✓ (0.750; κ 0.550); P4 less 0.809 ✓ (0.896; κ 0.886); P6 less 0.762 ✓ (0.830; κ 0.800); P10 less 0.526 ✗ (0.630; κ 1.000) | 0→6 (210), 2→6 (74), 4→9 (298), 4→7 (163), 4→2 (6), 6→0 (341), 6→8 (78), 6→2 (37), 7→4 (198), 9→4 (257) |
-| S8.2 | Bottom stroke | one story (3 digits; one failed prediction on 7s) | 11% | 0, 2, 3, 5, 6, 8 | P1 more 0.880 ✓ (0.788; κ 0.900); P2 more 0.508 ✗ (0.600; κ 0.550); P5 less 0.826 ✓ (0.781; κ 0.400); P7 less 0.961 ✓ (1.000; κ 1.000); P9 less 0.536 ? (0.603; κ -0.033); P11 less 0.770 ? (0.465; κ -0.700) | 0→9 (70), 7→1 (87) |
-| S8.4 | Low curve | one story (2 digits) | 14% | 0, 2, 3, 6, 8 | P1 less 0.876 ✓ (0.899; κ 0.900); P3 less 0.802 ✓ (0.933; κ 0.895); P8 less 0.621 ? (–; κ 0.191) | 1→0 (184), 1→4 (178), 1→6 (109) |
-| S2 | Horizontal bars | supported in 1 digit | 4% | 0, 2, 3, 5 | P1 less 0.963 ✓ (0.929; κ 0.900) | – |
-| S6 | Lower bars | supported in 1 digit | 7% | 2, 3, 5 | P1 more 0.925 ✓ (0.879; κ 0.900); P11 less 0.631 ? (0.586; κ -0.700) | 5→0 (35) |
-| S4 | (no name yet) | no story yet | 19% | 0, 1, 5, 6 | P2 less 0.829 ✓ (0.875; κ 0.550); P5 less 0.751 ✓ (0.562; κ 0.400); P8 less 0.546 ? (–; κ 0.191); P10 more 0.531 ✗ (0.510; κ 1.000); P12 less 0.621 ? (–; κ 0.000) | 2→5 (87), 2→8 (69), 3→5 (372), 5→3 (251), 7→9 (167), 9→8 (33) |
-| S8.3 | (no name yet) | no story yet | 13% | 0, 2, 6 | P9 less 0.743 ? (0.628; κ -0.033); P10 more 0.627 ✗ (0.820; κ 1.000) | 0→8 (43), 3→2 (51), 3→9 (17), 5→9 (31), 8→0 (90), 8→9 (56) |
-| S7 | (no name yet) | no story yet | 6% | 2, 4, 7 | – | 9→4 (61) |
-| S1.4 | (no name yet) | no story yet | 5% | 0, 6, 8 | – | 8→9 (66) |
-| S3 | Near-silent | vestige | – | – | – | – |
+| Structure | Working name | Previous reading (behaviour-first) | Verdict | Share of the vote | Fires on (AUC >= 0.6) | Within-digit tests (AUC; on Mike's labels; kappa) | Nearest-flip hinges |
+|---|---|---|---|---|---|---|---|
+| S5 | Top bar | Top-bar detector | one story (3 digits) | 20% | 0, 2, 3, 5, 7 | P2 less 0.754 ✓ (0.750; κ 0.550); P4 less 0.809 ✓ (0.896; κ 0.886); P6 less 0.762 ✓ (0.830; κ 0.800); P10 less 0.526 ✗ (0.630; κ 1.000) | 0→6 (210), 2→6 (74), 4→9 (298), 4→7 (163), 4→2 (6), 6→0 (341), 6→8 (78), 6→2 (37), 7→4 (198), 9→4 (257) |
+| S8.2 | Bottom stroke | Base-stroke detector | one story (3 digits; one failed prediction on 7s) | 11% | 0, 2, 3, 5, 6, 8 | P1 more 0.880 ✓ (0.788; κ 0.900); P2 more 0.508 ✗ (0.600; κ 0.550); P5 less 0.826 ✓ (0.781; κ 0.400); P7 less 0.961 ✓ (1.000; κ 1.000); P9 less 0.536 ? (0.603; κ -0.033); P11 less 0.770 ? (0.465; κ -0.700) | 0→9 (70), 7→1 (87) |
+| S8.4 | Low curve | Falling-stroke ('\') edge detector | one story (2 digits) | 14% | 0, 2, 3, 6, 8 | P1 less 0.876 ✓ (0.899; κ 0.900); P3 less 0.802 ✓ (0.933; κ 0.895); P8 less 0.621 ? (–; κ 0.191) | 1→0 (184), 1→4 (178), 1→6 (109) |
+| S2 | Horizontal bars | Horizontal-stroke detector | supported in 1 digit | 4% | 0, 2, 3, 5 | P1 less 0.963 ✓ (0.929; κ 0.900) | – |
+| S6 | Lower bars | Horizontal-stroke detector (second, top bar discounted) | supported in 1 digit | 7% | 2, 3, 5 | P1 more 0.925 ✓ (0.879; κ 0.900); P11 less 0.631 ? (0.586; κ -0.700) | 5→0 (35) |
+| S4 | (no name yet) | Upright-left-side detector | no story yet | 19% | 0, 1, 5, 6 | P2 less 0.829 ✓ (0.875; κ 0.550); P5 less 0.751 ✓ (0.562; κ 0.400); P8 less 0.546 ? (–; κ 0.191); P10 more 0.531 ✗ (0.510; κ 1.000); P12 less 0.621 ? (–; κ 0.000) | 2→5 (87), 2→8 (69), 3→5 (372), 5→3 (251), 7→9 (167), 9→8 (33) |
+| S8.3 | (no name yet) | Lower rising-stroke detector | no story yet | 13% | 0, 2, 6 | P9 less 0.743 ? (0.628; κ -0.033); P10 more 0.627 ✗ (0.820; κ 1.000) | 0→8 (43), 3→2 (51), 3→9 (17), 5→9 (31), 8→0 (90), 8→9 (56) |
+| S7 | (no name yet) | Low-right horizontal-stroke detector | no story yet | 6% | 2, 4, 7 | – | 9→4 (61) |
+| S1.4 | (no name yet) | Left-boundary detector (coarse) | no story yet | 5% | 0, 6, 8 | – | 8→9 (66) |
+| S3 | Near-silent | Near-silent bottom-border map | vestige | – | – | – | – |
 
 Structures with a supported reading carry 56% of the vote (sum of |evidence| in the digit signatures).
 Not re-read in this round (earlier behaviour-first readings stand): S1.1, S1.2, S1.3, S8.1, S1, S8, root.
