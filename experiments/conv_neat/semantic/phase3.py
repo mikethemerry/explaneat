@@ -4,12 +4,15 @@ The labels are made before any held-out response is computed. Stages, in order:
 
     sample     draw the labelled sample: 150 held-out images per digit (seed in the preregistration)
     sheets     numbered contact sheets of the sampled images (images only) for labelling
+    extend     amendment A1: every other held-out image of the digits of the rare properties, numbered
+               from 150 on (sample_ext.csv), and their contact sheets
     subset     the seeded 20-per-property subset for the second labeller, with the images inline (JSON)
     test       (only after the label files are committed) evidence and response on the sample, AUCs,
                bootstrap intervals, agreement between labellers, verdicts
 
     uv run python experiments/conv_neat/semantic/phase3.py sample
     uv run python experiments/conv_neat/semantic/phase3.py sheets
+    uv run python experiments/conv_neat/semantic/phase3.py extend
     uv run python experiments/conv_neat/semantic/phase3.py subset
     uv run python experiments/conv_neat/semantic/phase3.py test
 """
@@ -88,6 +91,50 @@ def sheets():
     print(od)
 
 
+EXT_PROPS = ["P1", "P4", "P5", "P6", "P7", "P9", "P12"]   # amendment A1
+
+
+def read_ext():
+    with open(os.path.join(OUT, "sample_ext.csv")) as fh:
+        return [{"row": int(r["row"]), "digit": int(r["digit"]), "n": int(r["n"])} for r in csv.DictReader(fh)]
+
+
+def extend():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    rows, X, y = held_out()
+    S = read_sample()
+    taken = {s["row"] for s in S}
+    digits = sorted({p["digit"] for p in PRE["properties"] if p["id"] in EXT_PROPS})
+    out = []
+    for d in digits:
+        rest = sorted(int(r) for r in rows[y[rows].astype(int) == d] if int(r) not in taken)
+        out += [{"row": r, "digit": d, "n": 150 + i} for i, r in enumerate(rest)]
+    with open(os.path.join(OUT, "sample_ext.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, ["row", "digit", "n"])
+        w.writeheader()
+        w.writerows(out)
+    od = os.path.join(OUT, "sheets_ext")
+    os.makedirs(od, exist_ok=True)
+    per = 100
+    for d in digits:
+        items = [s for s in out if s["digit"] == d]
+        for k in range(0, len(items), per):
+            part = items[k:k + per]
+            fig, axs = plt.subplots(5, 20, figsize=(20 * 1.0, 5 * 1.15))
+            for ax in axs.flat:
+                ax.axis("off")
+            for ax, s in zip(axs.flat, part):
+                ax.imshow(1 - X[s["row"]].reshape(28, 28) / 255.0, cmap="gray", vmin=0, vmax=1)
+                ax.set_title(str(s["n"]), fontsize=9, pad=2)
+            fig.suptitle(f"held-out {d}s (extension), images {part[0]['n']}-{part[-1]['n']}", fontsize=11)
+            fig.tight_layout()
+            fig.savefig(os.path.join(od, f"d{d}_{k // per}.png"), dpi=85, metadata={"Software": None})
+            plt.close(fig)
+    print(len(out), "extension images;", od)
+
+
 def png_b64(img):
     from PIL import Image
     buf = io.BytesIO()
@@ -121,6 +168,6 @@ def test():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("stage", choices=["sample", "sheets", "subset", "test"])
+    ap.add_argument("stage", choices=["sample", "sheets", "extend", "subset", "test"])
     s = ap.parse_args().stage
-    {"sample": sample, "sheets": sheets, "subset": subset, "test": test}[s]()
+    {"sample": sample, "sheets": sheets, "extend": extend, "subset": subset, "test": test}[s]()
