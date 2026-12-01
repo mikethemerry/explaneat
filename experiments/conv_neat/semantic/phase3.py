@@ -6,7 +6,8 @@ The labels are made before any held-out response is computed. Stages, in order:
     sheets     numbered contact sheets of the sampled images (images only) for labelling
     extend     amendment A1: every other held-out image of the digits of the rare properties, numbered
                from 150 on (sample_ext.csv), and their contact sheets
-    subset     the seeded 20-per-property subset for the second labeller, with the images inline (JSON)
+    subset     the second labeller's 20 per property (A1: 10 of Claude's 'with', 10 of 'without', shuffled),
+               with the images inline (JSON, no labels)
     test       (only after the label files are committed) evidence and response on the sample, AUCs,
                bootstrap intervals, agreement between labellers, verdicts
 
@@ -142,22 +143,41 @@ def png_b64(img):
     return base64.b64encode(buf.getvalue()).decode()
 
 
-def subset():
-    _, X, _ = held_out()
+def claude_labels():
+    """{property: {(digit, n): 'with' | 'without' | 'unsure'}} over the sample (and the A1 extension)."""
     S = read_sample()
+    ext = read_ext() if os.path.exists(os.path.join(OUT, "sample_ext.csv")) else []
+    main = json.load(open(os.path.join(OUT, "labels_claude.json")))["labels"]
+    more = json.load(open(os.path.join(OUT, "labels_claude_ext.json")))["labels"] if ext else {}
+    out = {}
+    for p in PRE["properties"]:
+        pid, d = p["id"], p["digit"]
+        items = [s for s in S if s["digit"] == d] + ([s for s in ext if s["digit"] == d] if pid in more else [])
+        w = set(main[pid]["with"]) | set(more.get(pid, {}).get("with", []))
+        u = set(main[pid]["unsure"]) | set(more.get(pid, {}).get("unsure", []))
+        out[pid] = {s["row"]: ("with" if s["n"] in w else "unsure" if s["n"] in u else "without") for s in items}
+    return out
+
+
+def subset():
+    """A1: per property, 10 images from Claude's 'with' and 10 from Claude's 'without', in a seeded random order;
+    the labels and the split are not written to the file the labelling page reads."""
+    _, X, _ = held_out()
+    L = claude_labels()
     rng = np.random.default_rng(SUBSET_SEED)
     out = []
     for p in PRE["properties"]:
-        items = [s for s in S if s["digit"] == p["digit"]]
-        pick = sorted(rng.choice(len(items), N_SUBSET, replace=False).tolist())
-        for i in pick:
-            s = items[i]
-            out.append({"property": p["id"], "row": s["row"], "digit": s["digit"], "n": s["n"],
-                        "png": png_b64(X[s["row"]].reshape(28, 28))})
+        lab = L[p["id"]]
+        pick = []
+        for side in ("with", "without"):
+            pool = sorted(r for r, v in lab.items() if v == side)
+            pick += rng.choice(pool, N_SUBSET // 2, replace=False).tolist()
+        pick = [pick[i] for i in rng.permutation(len(pick))]
+        out += [{"property": p["id"], "row": int(r), "digit": p["digit"], "png": png_b64(X[r].reshape(28, 28))} for r in pick]
     with open(os.path.join(OUT, "mike_subset.csv"), "w", newline="") as fh:
-        w = csv.DictWriter(fh, ["property", "row", "digit", "n"])
+        w = csv.DictWriter(fh, ["property", "row", "digit"])
         w.writeheader()
-        w.writerows([{k: o[k] for k in ("property", "row", "digit", "n")} for o in out])
+        w.writerows([{k: o[k] for k in ("property", "row", "digit")} for o in out])
     json.dump(out, open(os.path.join(OUT, "mike_subset_images.json"), "w"))
     print(len(out), "images for the second labeller")
 
