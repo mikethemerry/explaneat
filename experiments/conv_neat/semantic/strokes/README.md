@@ -22,3 +22,22 @@ Per structure (main exit; all 14 leaves), in `figures/<predicted|true>/`:
 
 The contrast set is not used yet (contrasts follow after Mike has looked at the pictures). All stages run twice;
 byte-identical.
+
+## The feature on its own (independent of the data)
+
+```bash
+uv run python experiments/conv_neat/semantic/strokes/featviz.py compute   # featviz/<structure>.json (~1 min)
+uv run python experiments/conv_neat/semantic/strokes/featviz.py figures   # figures/featviz/<structure>_4_feature.png
+```
+
+For one unit per structure (the most variable interior unit of its main-exit map):
+* **Composed kernel** (the "beta coefficients"): the gradient of the unit with respect to the input pixels, (a) with
+  every ReLU treated as open (the pure linear composition of all kernels along all paths; input-independent), (b) at
+  the mean explore image, (c) averaged over the 200 explore images where the unit fires most (the kernel in use), plus
+  a zoomed view of (c). Red = ink there raises the unit, blue = lowers it.
+* **Optimised inputs**: smooth images (drawn at 14x14, upsampled, blurred) optimised from seeded noise to make the unit
+  (4 seeds), and the whole map, as high as possible, with the amount of ink fixed at that of the images the unit fires
+  on (so the optimiser chooses where the ink goes); a leaky ReLU in the first half of the steps lets units that start
+  off get a gradient. Minimising is left out: it is trivially solved by putting the ink out of the unit's view.
+
+Run twice; byte-identical.
