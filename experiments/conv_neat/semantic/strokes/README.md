@@ -43,3 +43,17 @@ For one unit per structure (the most variable interior unit of its main-exit map
   off get a gradient. Minimising is left out: it is trivially solved by putting the ink out of the unit's view.
 
 Run twice; byte-identical.
+
+## Probes of Mike's stroke readings (2 Dec 2026)
+
+```bash
+uv run python experiments/conv_neat/semantic/strokes/probes.py compute   # probes/probes.json
+uv run python experiments/conv_neat/semantic/strokes/probes.py figures   # figures/probes/*.png
+```
+
+Drawn strokes (anti-aliased, averaged over 25 placements) and edited real explore 1s, on the pooled main-exit
+response: S6 bars alone vs joined on the left (E) vs on the right; S2 diagonal vs horizontal at widths 1-4 px; S8.2
+bowl vs flat bar in the bottom band; S5 on 1s with a drawn base, at their place and moved up 8 px, and on a lone bar
+at three heights, a T and a bar with a stem rising above it. "Where": each structure's map on a blank image and how
+well a 4-px shift of the image shifts its map. Exploration with drawn stimuli, not a preregistered test. Run twice;
+byte-identical.
