@@ -12,8 +12,10 @@ uv run python experiments/conv_neat/semantic/strokes/strokes.py figures --colour
 ```
 
 Per structure (main exit; all 14 leaves), in `figures/<predicted|true>/`:
-1. `_1_top_bottom`: mean image and mean activity of the 100 explore images with the strongest and the weakest pooled
-   response; the same split by digit (with misreads counted); a composite tinted by digit.
+1. `_1_top_bottom`: for the 100 explore images with the strongest and the weakest pooled response, **what** fires it
+   (mean images, overall and per digit, with "Ns: k of 100" counts and misreads) and **where** it fires (mean activity
+   maps on the same rows, one colour scale for the whole figure), plus a composite tinted by digit and each image's
+   strongest point coloured by digit.
 2. `_2_patches_all` / `_capped`: image patches around the strongest firing point of the 48 strongest images (at most
    6 per digit in the capped version). The window is the map's receptive field (support of the mean gradient of its
    most active unit, capped at 20 px); `+` marks the firing point.

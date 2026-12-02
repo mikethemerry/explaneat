@@ -144,7 +144,14 @@ def compute(only=None):
             within_ink[str(d)] = {"top_img": r6(X[hi].mean(0)), "bottom_img": r6(X[lo].mean(0)),
                                   "top_map": r6(A[hi].mean(0)), "bottom_map": r6(A[lo].mean(0)),
                                   "ink_r": float(np.corrcoef(ink[idx], pooled[idx])[0, 1])}
-        out = {"structure": s, "node": node, "map_hw": [int(h), int(w)],
+        groups = {}
+        for mode, key in (("predicted", pred), ("true", y)):
+            groups[mode] = {}
+            for which, sel in (("top", top), ("bottom", bot)):
+                groups[mode][which] = {str(d): r6(A[sel[key[sel] == d]].mean(0)) for d in range(10) if (key[sel] == d).any()}
+        out = {"structure": s, "node": node, "map_hw": [int(h), int(w)], "groups": groups,
+               "top_peaks": [[int(peak[i] // w), int(peak[i] % w)] for i in top],
+               "bottom_peaks": [[int(peak[i] // w), int(peak[i] % w)] for i in bot],
                "receptive_field": receptive_field(eng, node, X, A),
                "pooled_by_true_digit": [float(pooled[y == d].mean()) for d in range(10)],
                "top": [int(i) for i in top], "bottom": [int(i) for i in bot],
@@ -181,33 +188,61 @@ def figures(mode):
     for fn in sorted(f for f in os.listdir(od) if f.startswith("S") and f.endswith(".json")):
         s = json.load(open(os.path.join(od, fn)))
         name = s["structure"]
-        # ---- 1: top / bottom 100
-        fig = plt.figure(figsize=(13, 6.2))
-        gs = fig.add_gridspec(2, 13, wspace=0.15, hspace=0.35)
-        for r, which in enumerate(("top", "bottom")):
+        # ---- 1: top / bottom 100: what (mean images) and where (mean activity maps), per digit group
+        fig = plt.figure(figsize=(13.5, 11.2))
+        gs = fig.add_gridspec(4, 13, wspace=0.12, hspace=0.42)
+        h, w = s["map_hw"]
+        Gt = s["groups"][mode]["top"]
+        vmax = max([np.max(Gt[k]) for k in Gt] + [np.max(s["top_map"])]) or 1      # one scale for both halves
+        for r0, which in ((0, "top"), (2, "bottom")):
             idx = np.array(s[which])
-            ax = fig.add_subplot(gs[r, 0:2])
+            G = s["groups"][mode][which]
+            # what
+            ax = fig.add_subplot(gs[r0, 0:2])
             ax.imshow(1 - np.array(s[f"{which}_img"]), cmap="gray", vmin=0, vmax=1)
-            mp = up(s[f"{which}_map"])
-            ax.imshow(mp, cmap="magma", alpha=0.45 * (mp / (mp.max() or 1)))
-            ax.set_title(f"{which} {len(idx)}: mean image\n+ mean activity", fontsize=8)
+            ax.set_title(f"{'strongest' if which == 'top' else 'weakest'} 100:\nmean image", fontsize=8)
+            ax.axis("off")
+            # where
+            ax = fig.add_subplot(gs[r0 + 1, 0:2])
+            ax.imshow(1 - np.array(s[f"{which}_img"]), cmap="gray", vmin=0, vmax=1, alpha=0.35)
+            ax.imshow(up(s[f"{which}_map"]), cmap="magma_r", vmin=0, vmax=vmax, alpha=0.75)
+            ax.set_title("where it fires\n(mean activity)", fontsize=8)
             ax.axis("off")
             for d in range(10):
-                a2 = fig.add_subplot(gs[r, 2 + d])
                 sel = idx[key[idx] == d]
-                if len(sel):
-                    a2.imshow(1 - X[sel].mean(0), cmap="gray", vmin=0, vmax=1)
                 wrong = int((pred[sel] != true[sel]).sum())
-                a2.set_title(f"{d}: {len(sel)}\n" + (f"{wrong} misread" if wrong else " "), fontsize=7, color=PAL[d])
+                a2 = fig.add_subplot(gs[r0, 2 + d])
+                a3 = fig.add_subplot(gs[r0 + 1, 2 + d])
+                if len(sel):
+                    mi = X[sel].mean(0)
+                    a2.imshow(1 - mi, cmap="gray", vmin=0, vmax=1)
+                    a3.imshow(1 - mi, cmap="gray", vmin=0, vmax=1, alpha=0.35)
+                    a3.imshow(up(G[str(d)]), cmap="magma_r", vmin=0, vmax=vmax, alpha=0.75)
+                else:                                   # keep the empty cell the same size as the others
+                    a2.imshow(np.ones((28, 28)), cmap="gray", vmin=0, vmax=1, alpha=0.15)
+                    a3.imshow(np.ones((28, 28)), cmap="gray", vmin=0, vmax=1, alpha=0.15)
+                a2.set_title(f"{d}s: {len(sel)} of 100\n" + (f"{wrong} misread" if wrong else " "), fontsize=7, color=PAL[d])
                 a2.axis("off")
-            a3 = fig.add_subplot(gs[r, 12])
+                a3.axis("off")
+            a4 = fig.add_subplot(gs[r0, 12])
             comp = np.mean([1 - X[i][..., None] * (1 - np.array(to_rgb(PAL[key[i]])))[None, None] for i in idx], axis=0)
-            a3.imshow(np.clip(comp, 0, 1))
-            a3.set_title("tinted by\ndigit", fontsize=7)
-            a3.axis("off")
-        fig.suptitle(f"{name} (map {s['node']}, {s['map_hw'][0]}x{s['map_hw'][1]}): strongest and weakest 100 explore images, "
-                     f"grouped by {mode} digit", fontsize=10)
-        fig.savefig(os.path.join(fd, f"{name}_1_top_bottom.png"), dpi=120, metadata={"Software": None})
+            a4.imshow(np.clip(comp, 0, 1))
+            a4.set_title("all 100,\ntinted by digit", fontsize=7)
+            a4.axis("off")
+            a5 = fig.add_subplot(gs[r0 + 1, 12])
+            a5.imshow(np.ones((28, 28)), cmap="gray", vmin=0, vmax=1)
+            P = np.array(s[f"{which}_peaks"], float)
+            jit = np.random.default_rng(0).uniform(-0.3, 0.3, P.shape) * (28 / h)
+            a5.scatter((P[:, 1] + 0.5) * 28 / w - 0.5 + jit[:, 1], (P[:, 0] + 0.5) * 28 / h - 0.5 + jit[:, 0],
+                       s=7, c=[PAL[key[i]] for i in idx], alpha=0.8, linewidths=0)
+            a5.set_xlim(-0.5, 27.5)
+            a5.set_ylim(27.5, -0.5)
+            a5.set_title("each image's\nstrongest point", fontsize=7)
+            a5.set_xticks([])
+            a5.set_yticks([])
+        fig.suptitle(f"{name} (map {s['node']}, {h}x{w}): what fires it (mean images) and where it fires (mean activity, "
+                     f"one colour scale for the whole figure); strongest and weakest 100 explore images, grouped by {mode} digit", fontsize=9.5)
+        fig.savefig(os.path.join(fd, f"{name}_1_top_bottom.png"), dpi=115, metadata={"Software": None})
         plt.close(fig)
         # ---- 2: patch galleries
         h, w = s["map_hw"]
