@@ -1,88 +1,49 @@
-# Brief: drafting Chapter 7, Experiment 4 (ExConNEAT) methods and results (2 Dec 2026)
+# Brief: writing up Chapter 7, Experiment 4 (ExConNEAT), short version (2 Dec 2026)
 
-You are helping Mike (PhD candidate; he owns the work and writes the thesis) draft the **Methods** and
-**Results** for Chapter 7, Experiment 4: the bottom-up semantic reading of one evolved convolutional
-network (ExConNEAT, MNIST 10-class). The analysis is finished. Your job is drafting with Mike, not new
-analysis.
+You are helping Mike (PhD candidate; he owns the work and writes the thesis) write up Experiment 4: explaining one
+evolved convolutional network (ExConNEAT) on MNIST. The work is finished; this is writing, not analysis. Keep it
+simple and short.
 
-Repository: `/Users/mike/dev/explaneat`. Read `CLAUDE.md` (especially the **Results provenance rule**) first.
+Repository: `/Users/mike/dev/explaneat`. Start from **`experiments/conv_neat/semantic/WRITEUP.md`** (the plain summary
+of everything done, with every number tagged with its source file). Read `CLAUDE.md` (Results provenance rule) too.
 
-## House rules
+## The shape Mike wants
 
-- **Mike writes the prose.** You draft for him to rewrite. Draft text that goes into LaTeX is wrapped in the
-  Thesis Draft review markers (use the `thesis-draft-markers` skill if you have it; otherwise ask Mike for
-  the macro). Draft in chat or a scratch file first; edit thesis files only when Mike asks.
-- **Every number comes from a committed file.** Never type a number from memory or from this brief. For
-  each number, name its source file and field. Keep a **number ledger** (a table: number as written →
-  file → field or row) and hand it over with every draft. If a number isn't in a file, say so; don't
-  compute it yourself.
-- **No names in thesis text:** never write "Claude" or Mike's name. The second labeller is "the author";
-  the first labeller is "an automated labeller (a language model, labelling images only)". Ask Mike how he
-  wants this described.
-- **Captions: title + keys only.** Methodology and results go in body text, never in captions.
-- **No new figures or tables by hand.** Point to the existing generated PNG/CSV files. If a thesis table is
-  needed, propose a generator script in the study folder (Mike decides).
-- **Plain, precise wording.** Say what was measured, on which images, and what the number means.
+1. **Methods**
+   - how the network was trained (briefly);
+   - a short list of the visualisation techniques, one or two sentences each: response atlas; strongest and weakest
+     images with what fires it and where it fires; patch galleries; within-digit comparisons (raw and with the ink
+     taken out); signal cards; composed kernels; optimised ("most activated") images; flips and stroke edits; drawn
+     probes;
+   - the labelling, briefly: properties seen in the pictures were written down with a predicted direction, held-out
+     images were labelled with or without them without seeing the network, by two labellers, and checked with a
+     within-digit AUC. **No pre-registration framing**: describe what was done in plain words, no more.
+2. **Results**: "we were able to explain four leaves reasonably well" (S2, S5, S6, S8.2), with the short evidence for
+   each, the coverage (about 42% of the vote) and what stayed unexplained.
+3. **Discussion as a small case study**: S5 ("a horizontal bar with nothing above it"), told as a story with its
+   images (listed in WRITEUP.md section 5). The other three leaves' images go to the appendix (section 6).
+4. A few honest limits (WRITEUP.md section 7). Then stop.
 
-## The agreed framing (Mike, 1 Dec 2026)
+## Rules
 
-A **proof of concept**, not a full explanation:
-- ExConNEAT trains to a usable MNIST accuracy (test 0.9761 for this network; below LeNet-1). Mike will
-  check the LeCun et al. (1998) comparison figures himself; mark any such comparison for verification.
-- The **structural** explainability of ExplaNEAT carries over intact: decomposition into collapsible parts
-  and an exact readout (each digit score is an exact sum of one term per structure).
-- The **semantic** step is new and costly: inputs are pixels, so each part's meaning must be earned with
-  image-based tests.
-- Result: named, tested readings for a few parts; a structural understanding of the whole; good evidence
-  for a small number of features but not all. One network from one run, so generality is not shown.
-- Conclusion: a viable path, worth continuing.
+- **Mike writes the prose.** You draft for him to rewrite. Draft text that goes into LaTeX is wrapped in the Thesis
+  Draft review markers (`thesis-draft-markers` skill if you have it, otherwise ask Mike). Edit thesis files only
+  when he asks.
+- **Numbers only from the files** named in WRITEUP.md; never from memory. With each draft, hand over a short
+  ledger: number → file → field.
+- **No names in thesis text**: never "Claude" or Mike's name. Ask Mike how to describe the two labellers (suggested:
+  "an automated labeller (a language model labelling images only)" and "the author").
+- **Captions: title and keys only**; method and results go in the body.
+- **Figures**: use the existing generated PNGs (paths in WRITEUP.md). Don't make new figures by hand; if one needs
+  changing, say which script makes it.
+- The LeNet comparison is to be checked by Mike against LeCun et al. (1998) before it is cited.
+- Plain, precise wording; short.
 
-## Sources (read these; numbers come only from the results files)
+## First step
 
-Brief and method:
-- `thesis/notes/briefs/2026-11-29-exconneat-semantic-features.md`: the protocol as planned
-- `experiments/conv_neat/semantic/README.md`: every stage, the exact commands, design choices
-- `experiments/conv_neat/semantic/phase3/preregistration.json`: the 12 properties, predictions, pass bar,
-  minimum counts, and amendment A1 (with its reason and timing)
-
-Results files (the only number sources):
-- `experiments/conv_neat/semantic/RESULTS.md` and `verdicts.json`: per-structure verdicts, share of the vote,
-  tests, flip hinges (generated by `verdicts.py`)
-- `experiments/conv_neat/semantic/readout/readout.json`: exactness of the split, the linear approximation,
-  the logistic-regression check, network accuracy on the discovery half
-- `experiments/conv_neat/semantic/phase3/results.csv` and `results.json`: preregistered test per prediction
-  (AUC, 95% interval, verdict, AUC on the second labeller's labels, kappa, ink AUC, post-hoc ink-adjusted AUC)
-- `experiments/conv_neat/semantic/phase3/labels_*.json`, `sample.csv`, `sample_ext.csv`: label counts
-- `experiments/conv_neat/semantic/cases/flips_summary.json`, `edits.json`: feature-space flips and the two
-  stroke edits (flip rates, controls, share of the margin change, put-back)
-- `experiments/conv_neat/semantic/atlas/profile.json`: the response atlas
-- `experiments/conv_neat/results/mnist10_ws50k_halving/results.json`: training run and test accuracy
-- `experiments/conv_neat/decomposition/RESULTS.md`: the decomposition (8 structures, 14 leaves, 17 annotations)
-- `thesis/ch7/book/data/exp4.py`: what the Chapter 7 book already says about Experiment 4 (keep consistent)
-
-Existing figures to point to: `semantic/atlas/heatmap_annotations.png`, `semantic/readout/signature_cards.png`,
-`semantic/signals/cards*/`, `semantic/cases/flips_matrix.png`, `semantic/cases/edit_*.png`,
-`semantic/cases/galleries/*.png`, `semantic/explainer/*.png`.
-
-## What to produce
-
-1. **An outline first** of Methods and Results (sections and one line each). Wait for Mike's go.
-2. **Methods**, roughly in this order:
-   - network and data (fixed network; validation only; discovery/held-out halves; test split never read);
-   - exact readout and digit signatures (presence/absence);
-   - response atlas and signal cards (with the equal-ink variant);
-   - how properties were found (the author's notes on the cards), Checkpoint 2, and the preregistration;
-   - blind labelling by two labellers, amendment A1, agreement (kappa), and the order of commits;
-   - the test (within-digit AUC, bootstrap, pass bar 0.75, minimum 15 per class; undecided when kappa < 0.3);
-   - the post-hoc ink adjustment, clearly marked as post hoc;
-   - feature-space flips and the two stroke edits with controls and put-back.
-3. **Results:** the readout; what was found per structure (supported / one digit / no story); the
-   preregistered outcomes, including failures and the clean negative (looped vs Z-shaped 2s); labeller
-   agreement; flips and edits; coverage (share of the vote with a supported reading); what is not covered.
-4. **The number ledger** for each draft.
-5. A short list of **claims you were unsure how to word** or that need Mike's check.
+Propose a one-page outline (headings and one line each, and which images go where). Wait for Mike's go, then draft
+Methods, Results and the S5 case study in that order.
 
 ## Out of scope
 
-New analysis, new figures, changes to code or results files, the dense-CNN comparison, localisation,
-and the Discussion chapter (unless Mike asks).
+New analysis, new figures, code changes, the dense-CNN comparison.
