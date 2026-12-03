@@ -1,0 +1,877 @@
+{
+ "generated_by": "experiments/conv_neat/decomposition/structure_stats.py",
+ "sources": {
+  "record": "experiments/conv_neat/explanations/mnist10_ws50k.json",
+  "results": "experiments/conv_neat/results/mnist10_ws50k_halving/results.json"
+ },
+ "network": {
+  "generation": 97,
+  "val_acc": 0.9765,
+  "maps_hidden": 38,
+  "maps_output": 10,
+  "maps_by_res": {
+   "28": 12,
+   "14": 14,
+   "7": 12
+  },
+  "kernels": 93,
+  "kernels_by_size": {
+   "1": 16,
+   "3": 51,
+   "5": 26
+  },
+  "kernels_resampling": {
+   "none": 44,
+   "down": 21,
+   "up": 28
+  },
+  "params": {
+   "kernel_weights_by_size": {
+    "1": 16,
+    "3": 459,
+    "5": 650
+   },
+   "kernel_weights": 1125,
+   "biases_hidden": 38,
+   "biases_output": 10,
+   "head_weights": 100,
+   "head_biases": 10,
+   "total": 1283
+  },
+  "longest_path_kernels": 18,
+  "skippiness_mean_layers_skipped": 4.193548387096774,
+  "kernels_skipping": 54,
+  "max_layers_skipped": 17,
+  "kernels_image_to_structures": 9,
+  "kernels_image_to_scores": 5,
+  "kernels_from_image": 14,
+  "kernels_to_scores": 26
+ },
+ "structure_graph": {
+  "order": [
+   "S1",
+   "S2",
+   "S3",
+   "S4",
+   "S5",
+   "S6",
+   "S7",
+   "S8"
+  ],
+  "edges": {
+   "image->S1": 4,
+   "image->S7": 1,
+   "image->S8": 4,
+   "image->scores": 5,
+   "S1->S2": 2,
+   "S1->S3": 1,
+   "S1->S4": 3,
+   "S1->S5": 2,
+   "S1->S8": 2,
+   "S1->scores": 2,
+   "S2->S4": 2,
+   "S2->S6": 1,
+   "S2->S7": 1,
+   "S2->S8": 2,
+   "S2->scores": 4,
+   "S3->S5": 1,
+   "S4->S5": 1,
+   "S4->S8": 1,
+   "S4->scores": 4,
+   "S5->S6": 1,
+   "S5->S8": 3,
+   "S5->scores": 1,
+   "S6->S7": 1,
+   "S6->S8": 1,
+   "S6->scores": 2,
+   "S7->S8": 1,
+   "S7->scores": 2,
+   "S8->scores": 6
+  },
+  "n_structure_edges": 17,
+  "kernels_inside_structures": 32,
+  "kernels_between_structures_or_to_scores": 61,
+  "longest_chain": [
+   "S1",
+   "S2",
+   "S4",
+   "S5",
+   "S6",
+   "S7",
+   "S8"
+  ],
+  "longest_chain_structures": 7,
+  "feed_scores": [
+   "S1",
+   "S2",
+   "S4",
+   "S5",
+   "S6",
+   "S7",
+   "S8"
+  ]
+ },
+ "structures": {
+  "S1": {
+   "kind": "composition",
+   "children": [
+    "S1.1",
+    "S1.2",
+    "S1.3",
+    "S1.4"
+   ],
+   "maps": 12,
+   "maps_by_res": {
+    "28": 5,
+    "14": 3,
+    "7": 4
+   },
+   "map_ids": [
+    "17",
+    "39",
+    "57",
+    "77",
+    "119",
+    "151",
+    "152",
+    "242",
+    "336",
+    "448",
+    "594",
+    "790"
+   ],
+   "kernels_inside": 12,
+   "kernels_in": 4,
+   "kernels_out": 12,
+   "kernels_from_image": 4,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 9,
+    "5": 3
+   },
+   "depth_range": [
+    1,
+    6
+   ],
+   "n_entry_nodes": 3,
+   "n_exit_nodes": 8,
+   "entry_source_maps": [
+    "-1"
+   ],
+   "exit_maps": [
+    "17",
+    "39",
+    "119",
+    "151",
+    "152",
+    "242",
+    "594",
+    "790"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 1,
+   "n_exit_maps": 8
+  },
+  "S2": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 4,
+   "maps_by_res": {
+    "28": 0,
+    "14": 1,
+    "7": 3
+   },
+   "map_ids": [
+    "11",
+    "58",
+    "83",
+    "84"
+   ],
+   "kernels_inside": 3,
+   "kernels_in": 2,
+   "kernels_out": 10,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 4,
+   "kernel_sizes_inside": {
+    "3": 3
+   },
+   "depth_range": [
+    6,
+    8
+   ],
+   "n_entry_nodes": 2,
+   "n_exit_nodes": 4,
+   "entry_source_maps": [
+    "152",
+    "242"
+   ],
+   "exit_maps": [
+    "11",
+    "58",
+    "83",
+    "84"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 2,
+   "n_exit_maps": 4
+  },
+  "S3": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 1,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 0
+   },
+   "map_ids": [
+    "320"
+   ],
+   "kernels_inside": 0,
+   "kernels_in": 1,
+   "kernels_out": 1,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 0,
+   "kernel_sizes_inside": {},
+   "depth_range": [
+    6,
+    6
+   ],
+   "n_entry_nodes": 1,
+   "n_exit_nodes": 1,
+   "entry_source_maps": [
+    "39"
+   ],
+   "exit_maps": [
+    "320"
+   ],
+   "feeds_scores": false,
+   "n_entry_source_maps": 1,
+   "n_exit_maps": 1
+  },
+  "S4": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 2
+   },
+   "map_ids": [
+    "15",
+    "104",
+    "149"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 5,
+   "kernels_out": 6,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 4,
+   "kernel_sizes_inside": {
+    "3": 2
+   },
+   "depth_range": [
+    9,
+    11
+   ],
+   "n_entry_nodes": 4,
+   "n_exit_nodes": 3,
+   "entry_source_maps": [
+    "11",
+    "39",
+    "84",
+    "119"
+   ],
+   "exit_maps": [
+    "15",
+    "104",
+    "149"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 4,
+   "n_exit_maps": 3
+  },
+  "S5": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 1,
+    "14": 1,
+    "7": 1
+   },
+   "map_ids": [
+    "40",
+    "103",
+    "495"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 4,
+   "kernels_out": 5,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 1,
+   "kernel_sizes_inside": {
+    "3": 1,
+    "5": 1
+   },
+   "depth_range": [
+    7,
+    11
+   ],
+   "n_entry_nodes": 4,
+   "n_exit_nodes": 3,
+   "entry_source_maps": [
+    "104",
+    "119",
+    "320",
+    "594"
+   ],
+   "exit_maps": [
+    "40",
+    "103",
+    "495"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 4,
+   "n_exit_maps": 3
+  },
+  "S6": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 2,
+   "maps_by_res": {
+    "28": 0,
+    "14": 2,
+    "7": 0
+   },
+   "map_ids": [
+    "182",
+    "215"
+   ],
+   "kernels_inside": 1,
+   "kernels_in": 2,
+   "kernels_out": 4,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 1
+   },
+   "depth_range": [
+    11,
+    12
+   ],
+   "n_entry_nodes": 2,
+   "n_exit_nodes": 2,
+   "entry_source_maps": [
+    "11",
+    "40"
+   ],
+   "exit_maps": [
+    "182",
+    "215"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 2,
+   "n_exit_maps": 2
+  },
+  "S7": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 0,
+    "14": 3,
+    "7": 0
+   },
+   "map_ids": [
+    "88",
+    "102",
+    "501"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 3,
+   "kernels_out": 3,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 2
+   },
+   "depth_range": [
+    13,
+    14
+   ],
+   "n_entry_nodes": 3,
+   "n_exit_nodes": 2,
+   "entry_source_maps": [
+    "-1",
+    "11",
+    "215"
+   ],
+   "exit_maps": [
+    "102",
+    "501"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 3,
+   "n_exit_maps": 2
+  },
+  "S8": {
+   "kind": "composition",
+   "children": [
+    "S8.1",
+    "S8.2",
+    "S8.3",
+    "S8.4"
+   ],
+   "maps": 10,
+   "maps_by_res": {
+    "28": 4,
+    "14": 4,
+    "7": 2
+   },
+   "map_ids": [
+    "19",
+    "20",
+    "50",
+    "90",
+    "172",
+    "252",
+    "264",
+    "299",
+    "432",
+    "483"
+   ],
+   "kernels_inside": 10,
+   "kernels_in": 14,
+   "kernels_out": 6,
+   "kernels_from_image": 4,
+   "kernels_to_scores": 6,
+   "kernel_sizes_inside": {
+    "3": 6,
+    "5": 4
+   },
+   "depth_range": [
+    7,
+    17
+   ],
+   "n_entry_nodes": 13,
+   "n_exit_nodes": 5,
+   "entry_source_maps": [
+    "-1",
+    "11",
+    "17",
+    "40",
+    "58",
+    "104",
+    "215",
+    "495",
+    "501",
+    "790"
+   ],
+   "exit_maps": [
+    "19",
+    "90",
+    "252",
+    "264",
+    "432"
+   ],
+   "feeds_scores": true,
+   "n_entry_source_maps": 10,
+   "n_exit_maps": 5
+  }
+ },
+ "leaves": {
+  "S1.1": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 1,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 0
+   },
+   "map_ids": [
+    "17"
+   ],
+   "kernels_inside": 0,
+   "kernels_in": 1,
+   "kernels_out": 4,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 1,
+   "kernel_sizes_inside": {},
+   "depth_range": [
+    1,
+    1
+   ]
+  },
+  "S1.2": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 4,
+   "maps_by_res": {
+    "28": 3,
+    "14": 0,
+    "7": 1
+   },
+   "map_ids": [
+    "77",
+    "242",
+    "336",
+    "790"
+   ],
+   "kernels_inside": 3,
+   "kernels_in": 3,
+   "kernels_out": 5,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 0,
+   "kernel_sizes_inside": {
+    "3": 3
+   },
+   "depth_range": [
+    2,
+    4
+   ]
+  },
+  "S1.3": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 4,
+   "maps_by_res": {
+    "28": 1,
+    "14": 3,
+    "7": 0
+   },
+   "map_ids": [
+    "57",
+    "119",
+    "152",
+    "448"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 3,
+   "kernels_out": 3,
+   "kernels_from_image": 2,
+   "kernels_to_scores": 0,
+   "kernel_sizes_inside": {
+    "3": 1,
+    "5": 1
+   },
+   "depth_range": [
+    1,
+    5
+   ]
+  },
+  "S1.4": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 0,
+    "14": 0,
+    "7": 3
+   },
+   "map_ids": [
+    "39",
+    "151",
+    "594"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 2,
+   "kernels_out": 5,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 1,
+   "kernel_sizes_inside": {
+    "3": 1,
+    "5": 1
+   },
+   "depth_range": [
+    5,
+    6
+   ]
+  },
+  "S2": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 4,
+   "maps_by_res": {
+    "28": 0,
+    "14": 1,
+    "7": 3
+   },
+   "map_ids": [
+    "11",
+    "58",
+    "83",
+    "84"
+   ],
+   "kernels_inside": 3,
+   "kernels_in": 2,
+   "kernels_out": 10,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 4,
+   "kernel_sizes_inside": {
+    "3": 3
+   },
+   "depth_range": [
+    6,
+    8
+   ]
+  },
+  "S3": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 1,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 0
+   },
+   "map_ids": [
+    "320"
+   ],
+   "kernels_inside": 0,
+   "kernels_in": 1,
+   "kernels_out": 1,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 0,
+   "kernel_sizes_inside": {},
+   "depth_range": [
+    6,
+    6
+   ]
+  },
+  "S4": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 2
+   },
+   "map_ids": [
+    "15",
+    "104",
+    "149"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 5,
+   "kernels_out": 6,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 4,
+   "kernel_sizes_inside": {
+    "3": 2
+   },
+   "depth_range": [
+    9,
+    11
+   ]
+  },
+  "S5": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 1,
+    "14": 1,
+    "7": 1
+   },
+   "map_ids": [
+    "40",
+    "103",
+    "495"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 4,
+   "kernels_out": 5,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 1,
+   "kernel_sizes_inside": {
+    "3": 1,
+    "5": 1
+   },
+   "depth_range": [
+    7,
+    11
+   ]
+  },
+  "S6": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 2,
+   "maps_by_res": {
+    "28": 0,
+    "14": 2,
+    "7": 0
+   },
+   "map_ids": [
+    "182",
+    "215"
+   ],
+   "kernels_inside": 1,
+   "kernels_in": 2,
+   "kernels_out": 4,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 1
+   },
+   "depth_range": [
+    11,
+    12
+   ]
+  },
+  "S7": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 0,
+    "14": 3,
+    "7": 0
+   },
+   "map_ids": [
+    "88",
+    "102",
+    "501"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 3,
+   "kernels_out": 3,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 2
+   },
+   "depth_range": [
+    13,
+    14
+   ]
+  },
+  "S8.1": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 2,
+    "14": 1,
+    "7": 0
+   },
+   "map_ids": [
+    "172",
+    "299",
+    "483"
+   ],
+   "kernels_inside": 1,
+   "kernels_in": 4,
+   "kernels_out": 3,
+   "kernels_from_image": 2,
+   "kernels_to_scores": 0,
+   "kernel_sizes_inside": {
+    "3": 1
+   },
+   "depth_range": [
+    8,
+    11
+   ]
+  },
+  "S8.2": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 2,
+   "maps_by_res": {
+    "28": 1,
+    "14": 0,
+    "7": 1
+   },
+   "map_ids": [
+    "20",
+    "252"
+   ],
+   "kernels_inside": 1,
+   "kernels_in": 3,
+   "kernels_out": 4,
+   "kernels_from_image": 0,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 1
+   },
+   "depth_range": [
+    7,
+    11
+   ]
+  },
+  "S8.3": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 3,
+   "maps_by_res": {
+    "28": 0,
+    "14": 2,
+    "7": 1
+   },
+   "map_ids": [
+    "50",
+    "90",
+    "432"
+   ],
+   "kernels_inside": 2,
+   "kernels_in": 8,
+   "kernels_out": 2,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 1,
+    "5": 1
+   },
+   "depth_range": [
+    15,
+    17
+   ]
+  },
+  "S8.4": {
+   "kind": "leaf",
+   "children": [],
+   "maps": 2,
+   "maps_by_res": {
+    "28": 1,
+    "14": 1,
+    "7": 0
+   },
+   "map_ids": [
+    "19",
+    "264"
+   ],
+   "kernels_inside": 1,
+   "kernels_in": 4,
+   "kernels_out": 2,
+   "kernels_from_image": 1,
+   "kernels_to_scores": 2,
+   "kernel_sizes_inside": {
+    "3": 1
+   },
+   "depth_range": [
+    12,
+    13
+   ]
+  }
+ },
+ "decomposition": {
+  "from": "summary of experiments/conv_neat/explanations/mnist10_ws50k.json",
+  "n_operations": 73,
+  "n_ports": 41,
+  "n_split_ops": 15,
+  "n_split_copies_added": 16,
+  "n_structures": 8,
+  "n_leaves": 14,
+  "n_annotations": 17,
+  "crossing_edges_before": 73,
+  "unclean_edges_before": 24,
+  "unclean_edges_after": 0,
+  "unclean_edges_after_leaves": 0,
+  "collapsible_before": 1,
+  "collapsible_after": 8,
+  "function_preserved_max_abs_logit_diff": 1.4210854715202004e-14
+ }
+}

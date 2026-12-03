@@ -40,6 +40,8 @@ SOURCES = {
     # experiments/churn/make_ch7_exp3_tables.py (tab:ch7-ex3-{prune,rescue,monk2}[-paired])
     **{f"experiments/churn/tables/ch7-ex3-{n}.tex": f"ch7-ex3-{n}.tex" for n in (
         "prune", "prune-paired", "rescue", "rescue-paired", "monk2", "monk2-paired")},
+    # experiments/conv_neat/decomposition/structure_stats.py (Experiment 4 numbers as \newcommand macros)
+    "experiments/conv_neat/decomposition/e4_numbers.tex": "e4_numbers.tex",
 }
 
 

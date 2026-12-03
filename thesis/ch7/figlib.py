@@ -61,6 +61,10 @@ USED = (
     # Experiment 3, pruning and grafting (29 Nov 2026): experiments/churn/make_ch7_exp3_figures.py, synced in by
     # thesis/scripts/sync_ch7_exports.py
     "ex3-prune-networks", "ex3-rescue-deltas", "ex3-monk2-cases", "ex3-alias-realisations",
+    # Experiment 4, ExConNEAT (3 Dec 2026): thesis/ch7/ex4/net_figures.py; S5 feature figures for the main text,
+    # S2, S6 and S8.2 for the appendix (Mike places them)
+    "e4-net-raw", "e4-net-explained", "e4-net-concept",
+    *(f"e4-{s}-{k}" for s in ("s5", "s2", "s6", "s82") for k in ("what-where", "feature")),
 )
 # Figures printed in the Experiment 1 appendix (thesis/ch7/exp1/appendix_networks.tex inlines their floats under
 # their networks), not in the main text (brief of 21 Nov 2026).

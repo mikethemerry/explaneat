@@ -637,3 +637,22 @@ rows and each probe picture once, which kept the draft under 16 MB). `check_reco
 checks with no failure on each of the four record networks. The 3 vs 8 vs noise cards now use the
 record's concept library for short names, and a composition with more than two children shows the
 mean pairwise correlation of its children.
+
+## Chapter 7 Experiment 4: structure numbers, table and figures (3 Dec 2026)
+
+Briefs: `thesis/notes/briefs/2026-12-03-exconneat-figures-and-structure-stats.md` and
+`2026-12-03-exconneat-structures-table.md`. Regenerate, in order (each step is deterministic; run twice and compare):
+
+```bash
+uv run python experiments/conv_neat/decomposition/structure_stats.py   # structure_stats_mnist10_ws50k.json, e4_numbers.tex
+uv run python experiments/conv_neat/decomposition/net_figure_data.py   # net_figure_data_mnist10_ws50k.json (validation images)
+uv run python thesis/scripts/sync_ch7_exports.py                       # e4_numbers.tex -> thesis/ch7/exports/
+uv run python thesis/ch7/ex4/make_tables.py                            # thesis/ch7/ex4/tables/ch7-ex4-structures.tex
+uv run python thesis/ch7/ex4/net_figures.py                            # e4-net-{raw,explained,concept}, e4-<S>-{what-where,feature}
+bash thesis/scripts/build_overleaf_upload.sh                           # the upload (table, macros, figures)
+```
+
+Counting rules: the evolved genome's enabled kernels and hidden maps (93, 38); ports and split copies are never
+counted. Kernel counts between structures are counted on the genome's kernels, so three differ from the old
+`collapsed_mnist10_ws50k.png`, which counted edges of the decomposed graph (one port can stand for several kernels):
+image -> S1 4 (was 3), image -> S8 4 (was 3), S1 -> S4 3 (was 2).

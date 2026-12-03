@@ -30,6 +30,8 @@ cp "$CH7/exports/ch7-run-config.tex" "$OUT/sections/tables/ch7-run-config.tex"  
 for n in prune prune-paired rescue rescue-paired monk2 monk2-paired; do   # sync_ch7_exports.py <- experiments/churn/make_ch7_exp3_tables.py
   cp "$CH7/exports/ch7-ex3-$n.tex" "$OUT/sections/tables/ch7-ex3-$n.tex"
 done
+cp "$CH7/ex4/tables/ch7-ex4-structures.tex" "$OUT/sections/tables/ch7-ex4-structures.tex"   # thesis/ch7/ex4/make_tables.py
+cp "$CH7/exports/e4_numbers.tex" "$OUT/sections/e4_numbers.tex"   # sync_ch7_exports.py <- experiments/conv_neat/decomposition/structure_stats.py
 cp "$CH7"/screenshots/ch7-ws-0[0-8]-*.png "$OUT/figures/ch7-ws/"
 # Chapter 7 figures (thesis/ch7/figlib.py): used = picked for the chapter, appendix = printed in the Experiment 1
 # appendix (inlined there; the floats are copied too), options = the rest. The figure files are FLAT (Mike's
