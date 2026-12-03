@@ -64,7 +64,7 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from .genome import ConvGenome, ConvNeatConfig, topo_order
-from .network import head_pool, resample
+from .network import apply_head, head_pool, resample, set_head, write_head
 
 
 def traverse(genome: ConvGenome):
@@ -169,8 +169,7 @@ class PropNEATConvNet(nn.Module):
                 self.bias_index[n] = (t, ch)
             hid = torch.tensor([nodes[n].kind == "hidden" for n in self.layers[t]]).view(1, -1, 1, 1)
             self.register_buffer(f"hidden_{t}", hid)
-        self.head_w = nn.Parameter(torch.tensor(genome.head_w, dtype=dtype))
-        self.head_b = nn.Parameter(torch.tensor(genome.head_b, dtype=dtype))
+        set_head(self, genome, dtype)
         self.out_keys = genome.output_keys()
 
     # ------------------------------------------------------------------
@@ -200,7 +199,7 @@ class PropNEATConvNet(nn.Module):
         L = self.forward_layers(x)
         s = head_pool([L[self.node_loc[o][0]][:, self.node_loc[o][1]:self.node_loc[o][1] + 1]
                        for o in self.out_keys], self.cfg)
-        logits = s @ self.head_w.t() + self.head_b
+        logits = apply_head(self, s)
         if return_maps:
             return logits, {n: L[t][:, ch:ch + 1] for n, (t, ch) in self.node_loc.items()}
         return logits
@@ -233,8 +232,7 @@ class PropNEATConvNet(nn.Module):
             self.genome.conns[inn].kernel = self.gene_kernel(inn).astype(np.float32)
         for n, (t, ch) in self.bias_index.items():
             self.genome.nodes[n].bias = float(self.biases[str(t)][ch].detach().cpu())
-        self.genome.head_w = self.head_w.detach().cpu().numpy().astype(np.float32).copy()
-        self.genome.head_b = self.head_b.detach().cpu().numpy().astype(np.float32).copy()
+        write_head(self, self.genome)
 
 
 def flop_report(genome: ConvGenome, cfg: ConvNeatConfig, mixed_k: str = "embed") -> dict:

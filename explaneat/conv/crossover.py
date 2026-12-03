@@ -83,8 +83,9 @@ def crossover(p1: ConvGenome, p2: ConvGenome, key: int, cfg: ConvNeatConfig,
         p1, p2 = p2, p1
     tie = f1 == f2
     child = ConvGenome(key=key)
-    child.head_w = (p1.head_w if rng.random() < 0.5 else p2.head_w).copy()
-    child.head_b = (p1.head_b if rng.random() < 0.5 else p2.head_b).copy()
+    if p1.head_w is not None:   # dense tail: no head
+        child.head_w = (p1.head_w if rng.random() < 0.5 else p2.head_w).copy()
+        child.head_b = (p1.head_b if rng.random() < 0.5 else p2.head_b).copy()
     child.history.append("recombination:crossover" + ("_tie" if tie else ""))
 
     # node genes: matched -> random parent; others from the fitter (and from p2 on a tie)

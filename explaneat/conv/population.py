@@ -331,7 +331,8 @@ def genome_to_dict(g: ConvGenome) -> dict:
         "nodes": [{"key": n.key, "kind": n.kind, "level": n.level, "bias": n.bias} for n in g.nodes.values()],
         "conns": [{"innov": c.innov, "src": c.src, "dst": c.dst, "k": c.k, "enabled": c.enabled,
                    "kernel": c.kernel.tolist()} for c in g.conns.values()],
-        "head_w": g.head_w.tolist(), "head_b": g.head_b.tolist(),
+        "head_w": None if g.head_w is None else g.head_w.tolist(),
+        "head_b": None if g.head_b is None else g.head_b.tolist(),
         "disable_log": g.disable_log,
         "history": Counter(g.history),
     }
@@ -353,6 +354,7 @@ def genome_from_dict(d: dict) -> ConvGenome:
     for c in d["conns"]:
         g.conns[c["innov"]] = ConnGene(c["innov"], c["src"], c["dst"],
                                        np.array(c["kernel"], dtype=np.float32), c["enabled"])
-    g.head_w = np.array(d["head_w"], dtype=np.float32)
-    g.head_b = np.array(d["head_b"], dtype=np.float32)
+    if d.get("head_w") is not None:   # None: dense tail, no head
+        g.head_w = np.array(d["head_w"], dtype=np.float32)
+        g.head_b = np.array(d["head_b"], dtype=np.float32)
     return g

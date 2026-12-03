@@ -24,6 +24,12 @@ Function preservation (see tests/test_conv/test_preservation.py):
 * kernel_size: EXACT when growing (odd k -> larger odd k, zero-padded and
   centred, "same" padding keeps alignment). APPROXIMATE when shrinking (crop).
 * level: not function preserving (the map is pooled / upsampled).
+
+Dense tail (``cfg.head == "dense"``, genome.py): scalar nodes sit at ``DENSE_LEVEL``. add_node on an
+edge into a scalar puts N at A's level or at the dense level (never coarse); every connection into
+a scalar is 1 x 1 (add_node's delta, add_conn, and kernel_size never resizes one); add_conn never
+lets a scalar feed a map; level mutation moves maps only. add_node stays exact: N = relu(GAP(A)) =
+GAP(A) for A >= 0.
 * weight / toggle_enable: change the function by design.
 """
 
@@ -33,8 +39,12 @@ from typing import Optional
 
 import numpy as np
 
-from .genome import (ConnGene, ConvGenome, ConvNeatConfig, InnovationTracker, NodeGene,
+from .genome import (DENSE_LEVEL, ConnGene, ConvGenome, ConvNeatConfig, InnovationTracker, NodeGene,
                      creates_cycle, random_kernel)
+
+
+def _scalar(n) -> bool:
+    return n.level == DENSE_LEVEL
 
 
 def delta_kernel(k: int) -> np.ndarray:
@@ -65,6 +75,8 @@ def mutate_add_node(g: ConvGenome, cfg: ConvNeatConfig, tr: InnovationTracker,
     a, b = g.nodes[c.src], g.nodes[c.dst]
     if coarse is None:
         coarse = rng.random() < cfg.p_coarse_split
+    if _scalar(b):   # dense tail: N at A's level or a scalar; no bottleneck before a scalar
+        coarse = False
     if coarse:
         level = min(max(a.level, b.level) + 1, cfg.max_level)
     else:
@@ -75,9 +87,9 @@ def mutate_add_node(g: ConvGenome, cfg: ConvNeatConfig, tr: InnovationTracker,
     g.nodes[nid] = NodeGene(nid, "hidden", level, 0.0)
     i1 = tr.get_conn(a.key, nid)
     i2 = tr.get_conn(nid, b.key)
-    g.conns[i1] = ConnGene(i1, a.key, nid, delta_kernel(cfg.init_kernel_size))
+    g.conns[i1] = ConnGene(i1, a.key, nid, delta_kernel(1 if level == DENSE_LEVEL else cfg.init_kernel_size))
     g.conns[i2] = ConnGene(i2, nid, b.key, c.kernel.copy())
-    name = "add_node" + ("_coarse" if level > max(a.level, b.level) else "")
+    name = "add_node" + ("_coarse" if level != DENSE_LEVEL and level > max(a.level, b.level) else "")
     g.history.append("mutation:" + name)
     return name
 
@@ -97,11 +109,13 @@ def mutate_add_conn(g: ConvGenome, cfg: ConvNeatConfig, tr: InnovationTracker,
     dsts = [n for n in g.nodes.values() if n.kind != "input"]
     edges = _all_edges(g)  # DAG over *all* genes, so re-enabling is usually safe
     cands = [(s.key, d.key) for s in srcs for d in dsts
-             if s.key != d.key and (s.key, d.key) not in existing]
+             if s.key != d.key and (s.key, d.key) not in existing and not (_scalar(s) and not _scalar(d))]
     rng.shuffle(cands)
     for s, d in cands:
         if not creates_cycle(edges, (s, d)):
             kk = int(k if k is not None else rng.choice(cfg.kernel_sizes))
+            if _scalar(g.nodes[d]):
+                kk = 1
             inn = tr.get_conn(s, d)
             g.conns[inn] = ConnGene(inn, s, d, np.zeros((kk, kk), dtype=np.float32))
             g.history.append("mutation:add_conn")
@@ -111,10 +125,12 @@ def mutate_add_conn(g: ConvGenome, cfg: ConvNeatConfig, tr: InnovationTracker,
 
 def mutate_kernel_size(g: ConvGenome, cfg: ConvNeatConfig, rng: np.random.Generator,
                        new_k: Optional[int] = None, innov: Optional[int] = None) -> Optional[str]:
-    conns = list(g.conns.values())
+    conns = [c for c in g.conns.values() if not _scalar(g.nodes[c.dst])]   # scalar inputs stay 1 x 1
     if not conns:
         return None
     c = g.conns[innov] if innov is not None else conns[rng.integers(len(conns))]
+    if _scalar(g.nodes[c.dst]):
+        return None
     choices = [k for k in cfg.kernel_sizes if k != c.k]
     if not choices:
         return None
@@ -145,7 +161,7 @@ def mutate_toggle_enable(g: ConvGenome, cfg: ConvNeatConfig, rng: np.random.Gene
 
 
 def mutate_level(g: ConvGenome, cfg: ConvNeatConfig, rng: np.random.Generator) -> Optional[str]:
-    hidden = g.hidden_keys()
+    hidden = [k for k in g.hidden_keys() if not _scalar(g.nodes[k])]   # maps only
     if not hidden or cfg.max_level == 0:
         return None
     n = g.nodes[hidden[rng.integers(len(hidden))]]

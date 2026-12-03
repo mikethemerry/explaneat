@@ -53,6 +53,27 @@ def head_pool(maps: List[torch.Tensor], cfg: ConvNeatConfig) -> torch.Tensor:
     return torch.cat([m.mean(dim=(2, 3)) for m in maps], 1)
 
 
+def set_head(net: nn.Module, genome: ConvGenome, dtype) -> None:
+    """The trained linear head, or none (dense tail: the output scalars are the logits)."""
+    if genome.head_w is None:
+        net.head_w = net.head_b = None
+        return
+    net.head_w = nn.Parameter(torch.tensor(genome.head_w, dtype=dtype))
+    net.head_b = nn.Parameter(torch.tensor(genome.head_b, dtype=dtype))
+
+
+def apply_head(net: nn.Module, s: torch.Tensor) -> torch.Tensor:
+    return s if net.head_w is None else s @ net.head_w.t() + net.head_b
+
+
+@torch.no_grad()
+def write_head(net: nn.Module, genome: ConvGenome) -> None:
+    if net.head_w is None:
+        return
+    genome.head_w = net.head_w.detach().cpu().numpy().astype(np.float32).copy()
+    genome.head_b = net.head_b.detach().cpu().numpy().astype(np.float32).copy()
+
+
 def resample(x: torch.Tensor, src_level: int, dst_level: int, size) -> torch.Tensor:
     """Derived (never evolved) resampling of a source map to the target level."""
     if dst_level == src_level:
@@ -81,8 +102,7 @@ class NaiveConvNet(nn.Module):
         for k, n in genome.nodes.items():
             if n.kind != "input":
                 self.biases[str(k)] = nn.Parameter(torch.tensor(float(n.bias), dtype=dtype))
-        self.head_w = nn.Parameter(torch.tensor(genome.head_w, dtype=dtype))
-        self.head_b = nn.Parameter(torch.tensor(genome.head_b, dtype=dtype))
+        set_head(self, genome, dtype)
         self.out_keys = genome.output_keys()
 
     def forward_maps(self, x: torch.Tensor) -> Dict[int, torch.Tensor]:
@@ -106,7 +126,7 @@ class NaiveConvNet(nn.Module):
     def forward(self, x: torch.Tensor, return_maps: bool = False):
         maps = self.forward_maps(x)
         s = head_pool([maps[o] for o in self.out_keys], self.cfg)  # GAP (or 2x2 grid)
-        logits = s @ self.head_w.t() + self.head_b
+        logits = apply_head(self, s)
         return (logits, maps) if return_maps else logits
 
     @torch.no_grad()
@@ -116,8 +136,7 @@ class NaiveConvNet(nn.Module):
         for k, n in self.genome.nodes.items():
             if n.kind != "input":
                 n.bias = float(self.biases[str(k)].detach().cpu())
-        self.genome.head_w = self.head_w.detach().cpu().numpy().astype(np.float32).copy()
-        self.genome.head_b = self.head_b.detach().cpu().numpy().astype(np.float32).copy()
+        write_head(self, self.genome)
 
     def kernel_grads(self) -> Dict[int, np.ndarray]:
         return {int(k): p.grad.detach().cpu().numpy() for k, p in self.kernels.items() if p.grad is not None}

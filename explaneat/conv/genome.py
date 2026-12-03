@@ -17,6 +17,14 @@ Encoding
   constraint is that the *enabled* edges form a DAG.
 
 Node ``j`` computes ``y_j = act(b_j + sum_i resample(W_ji * x_i))``.
+
+Dense tail (``cfg.head = "dense"``): the classification is part of the genome. Nodes at
+``DENSE_LEVEL`` are 1 x 1 maps, i.e. scalars: resampling a map down to 1 x 1 is adaptive average
+pooling, which is global average pooling, so a map -> scalar connection is GAP then one weight (a
+1 x 1 kernel), and scalar -> scalar connections are plain weights. The output nodes are the class
+scalars (identity) and the logits are their values: there is no head (``head_w`` is None). Hidden
+scalars are ReLU units, so the tail is a PropNEAT network over the pooled maps. Constraints: every
+connection into a scalar is 1 x 1; a scalar never feeds a map.
 """
 
 from __future__ import annotations
@@ -27,6 +35,8 @@ from typing import Dict, List, Optional, Tuple
 
 import numpy as np
 
+DENSE_LEVEL = 99   # level of the scalar (1 x 1) nodes of a dense tail: size(n, 99) = max(1, n // 2**99) = 1
+
 
 @dataclass
 class ConvNeatConfig:
@@ -36,7 +46,8 @@ class ConvNeatConfig:
     image_hw: Tuple[int, int] = (16, 16)
     n_classes: int = 1  # 1 = binary (sigmoid head), >1 = softmax head
     max_level: int = 2
-    head: str = "gap"  # "gap": global average pool per output map; "grid2": 2x2 average pool (4 cells per map)
+    head: str = "gap"  # "gap": global average pool per output map; "grid2": 2x2 average pool (4 cells per map);
+                       # "dense": no head, the outputs are scalar class nodes of an evolved tail (module docstring)
     kernel_sizes: Tuple[int, ...] = (1, 3, 5)
     init_kernel_size: int = 3
     init_kernel_std: float = 0.3
@@ -83,6 +94,14 @@ class ConvNeatConfig:
     def level_size(self, r: int) -> Tuple[int, int]:
         h, w = self.image_hw
         return max(1, h // (2 ** r)), max(1, w // (2 ** r))
+
+    @property
+    def dense(self) -> bool:
+        return getattr(self, "head", "gap") == "dense"
+
+    @property
+    def output_level(self) -> int:
+        return DENSE_LEVEL if self.dense else 0
 
 
 @dataclass
@@ -241,8 +260,21 @@ def is_valid(genome: ConvGenome, cfg: ConvNeatConfig) -> Tuple[bool, str]:
         if genome.nodes[c.dst].kind == "input" or genome.nodes[c.src].kind == "output":
             return False, f"conn {c.innov} enters an input or leaves an output"
     for n in genome.nodes.values():
+        if cfg.dense and n.level == DENSE_LEVEL:
+            if n.kind == "input":
+                return False, f"input {n.key} at the dense level"
+            continue
         if not 0 <= n.level <= cfg.max_level:
             return False, f"node {n.key} level {n.level}"
+        if cfg.dense and n.kind == "output":
+            return False, f"output {n.key} not at the dense level"
+    if cfg.dense:
+        for c in genome.conns.values():
+            sd, dd = genome.nodes[c.src].level == DENSE_LEVEL, genome.nodes[c.dst].level == DENSE_LEVEL
+            if sd and not dd:
+                return False, f"conn {c.innov}: a scalar feeds a map"
+            if dd and c.k != 1:
+                return False, f"conn {c.innov} into a scalar has kernel size {c.k}"
     try:
         topo_order(genome)
     except ValueError as e:
@@ -261,11 +293,14 @@ def minimal_genome(key: int, cfg: ConvNeatConfig, tracker: InnovationTracker,
     for c in range(cfg.in_channels):
         g.nodes[-(c + 1)] = NodeGene(-(c + 1), "input", 0, 0.0)
     for o in range(cfg.n_out_maps):
-        g.nodes[o] = NodeGene(o, "output", 0, 0.0)
+        g.nodes[o] = NodeGene(o, "output", cfg.output_level, 0.0)
+    k0 = 1 if cfg.dense else cfg.init_kernel_size
     for i in g.input_keys():
         for o in g.output_keys():
             inn = tracker.get_conn(i, o)
-            g.conns[inn] = ConnGene(inn, i, o, random_kernel(cfg.init_kernel_size, cfg.init_kernel_std, rng))
+            g.conns[inn] = ConnGene(inn, i, o, random_kernel(k0, cfg.init_kernel_std, rng))
+    if cfg.dense:
+        return g   # no head: the outputs are the logits
     n, cells = cfg.n_out_maps, cfg.head_cells
     # identity on the map means: with grid2 each map's 4 cells get weight 1/4, so the start equals GAP
     g.head_w = (np.repeat(np.eye(cfg.n_classes, n, dtype=np.float32), cells, axis=1) / cells).astype(np.float32)

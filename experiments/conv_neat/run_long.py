@@ -30,6 +30,11 @@ Protocol (recorded in results.json / config.json):
   only (schedule.py); it stops when the mean genome size has not fallen for 2 generations, after
   --scarcity-max-gens generations, or when the generation's best validation accuracy falls more than
   --val-guard below the starting genome's (the validation guard). Both are meant for --warm-start.
+* --seed-genome GENOME.json --tail dense starts a new run directory from ONE genome of another run
+  (when that run's population checkpoint is gone): its fixed head becomes an evolvable tail of scalar
+  nodes (explaneat/conv/dense_tail.py; cfg.head = "dense"), and the population is the converted genome
+  plus mutated copies. The config (population size, rates, speciation threshold) is the source run's.
+  Label such runs as seeded continuations, not clean runs.
 """
 
 from __future__ import annotations
@@ -156,6 +161,9 @@ def main(argv=None):
     p.add_argument("--out", default=None)
     p.add_argument("--resume", action="store_true")
     p.add_argument("--warm-start", default=None, help="checkpoint of another run: start from its population")
+    p.add_argument("--seed-genome", default=None, help="selected_genome.json of another run: seed the population from it")
+    p.add_argument("--tail", default="head", choices=["head", "dense"],
+                   help="with --seed-genome: 'dense' turns the fixed head into an evolvable tail of scalar nodes")
     p.add_argument("--finalize-only", default=None, metavar="STOP_REASON",
                    help="with --resume: no more generations; evaluate the selected genome on test once, fine-tune, "
                         "write results.json (the checkpoint is left as it is)")
@@ -184,7 +192,7 @@ def main(argv=None):
         saved = saved_conf["args"]
         for k in ("seed", "n_train", "n_val", "schedule", "halving_base", "halving_top", "halving_extra",
                   "halving_leader", "scarcity_penalty_scale", "scarcity_max_gens", "val_guard", "penalty",
-                  "mut_scale", "epochs", "warm_start"):
+                  "mut_scale", "epochs", "warm_start", "seed_genome", "tail"):
             if k in saved:
                 setattr(a, k, saved[k])
     np.random.seed(a.seed)
@@ -240,6 +248,46 @@ def main(argv=None):
                        "rows": {s_: [int(r) for r in v] for s_, v in data["rows"].items()}}, f)
         open(logp, "w").close()
         print("warm start from", a.warm_start, json.dumps(start_info), flush=True)
+    elif a.seed_genome:
+        if os.path.exists(ckpt):
+            sys.exit(f"{ckpt} exists: use --resume, or choose another --out")
+        from explaneat.conv.dense_tail import conversion_check, seeded_population, to_dense_tail
+        from explaneat.conv.population import genome_from_dict
+        src = os.path.dirname(os.path.abspath(a.seed_genome))
+        src_conf = json.load(open(os.path.join(src, "config.json")))
+        assert src_conf["args"]["seed"] == a.seed and src_conf["args"]["n_val"] == a.n_val, \
+            "a seeded run keeps the seed and --n-val, so the validation rows are the same"
+        g0 = genome_from_dict(json.load(open(a.seed_genome)))
+        cfg_src = ConvNeatConfig(**_cfg_from_dict(src_conf["config"]))
+        cfg = ConvNeatConfig(**_cfg_from_dict(src_conf["config"]))
+        if a.tail == "dense":
+            cfg.head = "dense"
+        pop = ConvNeatPopulation(cfg, data, a.seed, dev, fitness_split=a.fitness,
+                                 train_chunk=a.train_chunk or None, workers=a.workers,
+                                 worker_device=wdev, worker_threads=a.worker_threads)
+        base_cfg = config_to_dict(cfg)
+        pop = adopt_schedule(pop, a, base_cfg)
+        cfg = pop.cfg
+        seed = to_dense_tail(g0, cfg, pop.tracker) if a.tail == "dense" else g0
+        info = seeded_population(pop, seed)
+        chk = conversion_check(g0, seed, cfg_src, cfg, data["X_val"], data["y_val"]) if a.tail == "dense" else {}
+        sp = os.path.abspath(a.seed_genome)
+        start_info = {"seed_genome": os.path.relpath(sp, HERE) if sp.startswith(HERE) else sp,
+                      "seed_key": g0.key, "seed_generation": g0.metrics.get("generation"),
+                      "seed_val_acc": g0.metrics.get("val_acc"), "seed_complexity": g0.complexity(),
+                      "source_n_train": src_conf["args"]["n_train"], "tail": a.tail,
+                      "converted_complexity": seed.complexity(), "conversion_check_val": chk, **info,
+                      "label": "seeded from one genome of another run (its population checkpoint is lost), "
+                               "not a clean run"}
+        elapsed0 = 0.0
+        with open(os.path.join(out, "config.json"), "w") as f:
+            json.dump({"args": vars(a), "config": config_to_dict(cfg), "base_config": base_cfg,
+                       "warm_start_info": start_info, "device": str(dev),
+                       "torch": torch.__version__, "host": platform.node(),
+                       "sizes": {s_: int(len(data[f"y_{s_}"])) for s_ in ("train", "val", "test")},
+                       "rows": {s_: [int(r) for r in v] for s_, v in data["rows"].items()}}, f)
+        open(logp, "w").close()
+        print("seeded from", a.seed_genome, json.dumps(start_info), flush=True)
     else:
         if os.path.exists(ckpt):
             sys.exit(f"{ckpt} exists: use --resume, or choose another --out")
@@ -263,7 +311,7 @@ def main(argv=None):
 
     t_start = time.time()
     stop_reason = a.finalize_only
-    if not a.resume and not a.warm_start:
+    if not a.resume and not a.warm_start and not a.seed_genome:
         start_info = {}
     try:
         while not a.finalize_only:
