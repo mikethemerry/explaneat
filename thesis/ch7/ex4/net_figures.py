@@ -22,9 +22,9 @@ Drawing choices:
   as wide as its depth range and as tall as its tallest column; leaves are packed inside their structure and the
   structures on the page, first fit, so blocks that overlap in depth never overlap in height. (a) and (b) share
   the positions.
-- A kernel is drawn as a curve whose width is its L1 norm. A triangle on the curve marks a resolution change
-  (down: to a coarser map, up: to a finer one). Kernel weights and sizes are not drawn (Mike, 3 Dec 2026: the
-  kernel glyphs cluttered the picture).
+- A kernel is drawn as a curve whose width is its L1 norm; kernel weights, sizes and resolution changes are not
+  drawn (Mike, 3 Dec 2026: kernel glyphs and resampling marks cluttered the picture). In (b) the kernels between
+  structures are drawn light and beneath the boxes, so a box shows only its own wiring.
 - Colours: one per structure, the explained-network figures' palette (render_structure: dvipsnames in order), boxes
   as theirs (structure: 10 % fill, 45 % border; sub-part: 26 % fill, 70 % border).
 """
@@ -250,20 +250,16 @@ def draw_network(m: Model, explained: bool):
     for u, v, K in m.conns:
         bz = bezier(pos[u], pos[v])
         l1 = np.abs(K).sum()
-        col = GREY
-        if explained and u in m.leaf_of and v in m.leaf_of:
-            if m.leaf_of[u] == m.leaf_of[v]:
-                col = shade(m.colour[m.top_of[v]], .85)
-            elif m.top_of[u] == m.top_of[v]:
-                col = tint(m.colour[m.top_of[v]], .6)
-        ax.add_patch(PathPatch(MPath(bz, [1, 4, 4, 4]), fill=False, ec=col, lw=0.25 + 1.6 * l1 / lmax,
-                               alpha=0.9, zorder=1, capstyle="round"))
-        lu, lv = m.level[u], m.level[v]
+        col, z, w = GREY, 1, 0.25 + 1.6 * l1 / lmax
+        if explained:
+            col, z, w = (0.72, 0.72, 0.72), -1, 0.2 + 1.0 * l1 / lmax     # between structures: light, under boxes
+            if u in m.leaf_of and v in m.leaf_of and m.top_of[u] == m.top_of[v]:
+                z, w = 1, 0.3 + 1.6 * l1 / lmax
+                col = shade(m.colour[m.top_of[v]], .85) if m.leaf_of[u] == m.leaf_of[v] else \
+                    tint(m.colour[m.top_of[v]], .6)
+        ax.add_patch(PathPatch(MPath(bz, [1, 4, 4, 4]), fill=False, ec=col, lw=w, alpha=0.9, zorder=z,
+                               capstyle="round"))
         t = None
-        if lu != lv:
-            t, c = free_spot(bz, 0.16, taken, nodes)
-            taken.append((c[0], c[1], 0.13))
-            resample_mark(ax, c, lv > lu)
         edges.append({"from": u, "to": v, "k": int(K.shape[0]), "l1": round(float(l1), 6), "t": t})
     pdata["edges"] = edges
 
@@ -305,13 +301,9 @@ def legend(ax, x, y):
     cx += 0.25
     ax.text(cx - 0.15, y + 1.3, "Kernels", fontsize=FS, weight="bold", va="bottom")
     cx += 0.1
-    resample_mark(ax, (cx, y + 1.02), True)
-    ax.text(cx + 0.12, y + 1.02, "to a coarser map", fontsize=FS - 1.5, va="center")
-    resample_mark(ax, (cx, y + 0.72), False)
-    ax.text(cx + 0.12, y + 0.72, "to a finer map", fontsize=FS - 1.5, va="center")
-    ax.plot([cx - 0.1, cx + 0.5], [y + 0.38] * 2, color=GREY, lw=0.4)
-    ax.plot([cx - 0.1, cx + 0.5], [y + 0.18] * 2, color=GREY, lw=1.8)
-    ax.text(cx + 0.6, y + 0.28, "width: kernel's L1 norm", fontsize=FS - 1.5, va="center")
+    ax.plot([cx - 0.1, cx + 0.5], [y + 1.05] * 2, color=GREY, lw=0.4)
+    ax.plot([cx - 0.1, cx + 0.5], [y + 0.8] * 2, color=GREY, lw=1.8)
+    ax.text(cx + 0.6, y + 0.92, "width: kernel's L1 norm", fontsize=FS - 1.5, va="center")
 
 
 # --------------------------------------------------------------------------- (c) the concept view
@@ -486,8 +478,7 @@ def draw_concept(m: Model):
 
 # --------------------------------------------------------------------------- floats
 NET_KEYS = ("Squares: feature maps, sized by resolution (28, 14 or 7 pixels a side), labelled by map number. "
-            "Curves: kernels, width by L1 norm; a triangle where the kernel changes resolution (down: to a coarser "
-            "map, up: to a finer one). Columns: depth from the image, in kernels.")
+            "Curves: kernels, width by L1 norm. Columns: depth from the image, in kernels.")
 
 
 def main() -> int:
@@ -499,7 +490,7 @@ def main() -> int:
                  "The MNIST network decomposed: every map nested in its structure and sub-part")
         keys = NET_KEYS + (" Boxes: structures and the sub-parts of S1 and S8, coloured by structure; curves "
                            "inside a sub-part in its colour, between sub-parts of one structure in a lighter shade, "
-                           "between structures grey." if explained else "")
+                           "between structures light grey, beneath the boxes." if explained else "")
         figlib.write_float(fid, title, keys, GEN, width=r"\linewidth", height=r"0.85\textheight", env="landscape")
         print("figure", fid)
     fig, pdata = draw_concept(m)
