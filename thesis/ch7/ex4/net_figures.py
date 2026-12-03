@@ -22,10 +22,9 @@ Drawing choices:
   as wide as its depth range and as tall as its tallest column; leaves are packed inside their structure and the
   structures on the page, first fit, so blocks that overlap in depth never overlap in height. (a) and (b) share
   the positions.
-- A kernel is drawn as a curve whose width is its L1 norm, with the kernel itself at its middle: a k x k glyph
-  (red = positive weight, blue = negative, each kernel scaled to its own largest weight; a 1x1 kernel is one cell).
-  A triangle beside the glyph marks a resolution change (down: to a coarser map, up: to a finer one). Red/blue as
-  in the composed-kernel pictures of the feature figures.
+- A kernel is drawn as a curve whose width is its L1 norm. A triangle on the curve marks a resolution change
+  (down: to a coarser map, up: to a finer one). Kernel weights and sizes are not drawn (Mike, 3 Dec 2026: the
+  kernel glyphs cluttered the picture).
 - Colours: one per structure, the explained-network figures' palette (render_structure: dvipsnames in order), boxes
   as theirs (structure: 10 % fill, 45 % border; sub-part: 26 % fill, 70 % border).
 """
@@ -84,7 +83,6 @@ def shade(c, p):     # xcolor c!p!black
 
 RES = {0: 28, 1: 14, 2: 7}
 SQ = {0: 0.50, 1: 0.38, 2: 0.28}          # node square side (units)
-CELL = 0.055                              # kernel glyph cell side (units): a 5x5 kernel is 0.275 wide
 UNIT_CM = 0.85                            # print scale of (a) and (b)
 XS = 1.3                                  # units between depth columns (room for boxes of adjacent depths)
 GREY = (0.45, 0.45, 0.45)
@@ -186,16 +184,6 @@ def bez_at(v, t):
     return ((1 - t) ** 3 * v[0] + 3 * (1 - t) ** 2 * t * v[1] + 3 * (1 - t) * t ** 2 * v[2] + t ** 3 * v[3])
 
 
-def kernel_glyph(ax, c, K, z=6):
-    k = K.shape[0]
-    s = CELL * k
-    m = np.abs(K).max() or 1.0
-    ax.imshow(K / m, extent=(c[0] - s / 2, c[0] + s / 2, c[1] - s / 2, c[1] + s / 2), cmap="RdBu_r", vmin=-1,
-              vmax=1, interpolation="nearest", zorder=z)
-    ax.add_patch(Rectangle((c[0] - s / 2, c[1] - s / 2), s, s, fc="none", ec="#333333", lw=0.3, zorder=z + 0.1))
-    return s
-
-
 def resample_mark(ax, c, down, z=6, r=0.065):
     x, y = c
     pts = [(x - r, y + r * 0.6), (x + r, y + r * 0.6), (x, y - r * 0.9)] if down else \
@@ -270,16 +258,12 @@ def draw_network(m: Model, explained: bool):
                 col = tint(m.colour[m.top_of[v]], .6)
         ax.add_patch(PathPatch(MPath(bz, [1, 4, 4, 4]), fill=False, ec=col, lw=0.25 + 1.6 * l1 / lmax,
                                alpha=0.9, zorder=1, capstyle="round"))
-        s = CELL * K.shape[0]
-        t, c = free_spot(bz, s + 0.1, taken, nodes)
-        taken.append((c[0], c[1], s))
-        kernel_glyph(ax, c, K)
         lu, lv = m.level[u], m.level[v]
+        t = None
         if lu != lv:
-            d = bez_at(bz, min(t + 0.02, 1)) - bez_at(bz, max(t - 0.02, 0))
-            d = d / (np.linalg.norm(d) or 1)
-            mk = c + d * (s / 2 + 0.09)
-            resample_mark(ax, mk, lv > lu)
+            t, c = free_spot(bz, 0.16, taken, nodes)
+            taken.append((c[0], c[1], 0.13))
+            resample_mark(ax, c, lv > lu)
         edges.append({"from": u, "to": v, "k": int(K.shape[0]), "l1": round(float(l1), 6), "t": t})
     pdata["edges"] = edges
 
@@ -320,14 +304,7 @@ def legend(ax, x, y):
         cx += 0.75
     cx += 0.25
     ax.text(cx - 0.15, y + 1.3, "Kernels", fontsize=FS, weight="bold", va="bottom")
-    demo = {1: np.array([[1.0]]), 3: np.array([[.2, .8, .3], [-.4, 1, .5], [-.9, -.6, .1]]),
-            5: np.outer([.2, .6, 1, .6, .2], [-1, -.3, .4, .9, .3])}
-    for k in (1, 3, 5):
-        kernel_glyph(ax, (cx, y + 0.95), demo[k])
-        ax.text(cx, y + 0.95 - 0.36, f"{k}x{k}", fontsize=FS - 1.5, ha="center", va="top")
-        cx += 0.6
-    ax.text(cx - 0.1, y + 0.95, "red +, blue -", fontsize=FS - 1.5, va="center")
-    cx += 1.9
+    cx += 0.1
     resample_mark(ax, (cx, y + 1.02), True)
     ax.text(cx + 0.12, y + 1.02, "to a coarser map", fontsize=FS - 1.5, va="center")
     resample_mark(ax, (cx, y + 0.72), False)
@@ -509,9 +486,8 @@ def draw_concept(m: Model):
 
 # --------------------------------------------------------------------------- floats
 NET_KEYS = ("Squares: feature maps, sized by resolution (28, 14 or 7 pixels a side), labelled by map number. "
-            "Curves: kernels, width by L1 norm; at each curve's middle the kernel's weights (red positive, blue "
-            "negative, each kernel scaled to its largest weight), with a triangle where the kernel changes "
-            "resolution (down: to a coarser map, up: to a finer one). Columns: depth from the image, in kernels.")
+            "Curves: kernels, width by L1 norm; a triangle where the kernel changes resolution (down: to a coarser "
+            "map, up: to a finer one). Columns: depth from the image, in kernels.")
 
 
 def main() -> int:
